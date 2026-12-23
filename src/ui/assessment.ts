@@ -1,6 +1,7 @@
 import { html, nothing } from "lit-html";
 import { localDay } from "../domain/dates";
 import {
+  siteName,
   assistance,
   difficulties,
   levels,
@@ -10,7 +11,7 @@ import {
   type Problem,
 } from "../domain/model";
 import { schedule } from "../domain/scheduler";
-import { identify } from "../integration/leetcode";
+import { identify } from "../integration/platforms";
 import { dateText, icon, labels, message } from "./shared";
 import type { Library } from "../storage/database";
 
@@ -21,9 +22,7 @@ export function manual(open: (details: ProblemDetails) => void) {
     const field = form.querySelector("input")!;
     const details = identify(field.value.trim());
     if (!details) {
-      field.setCustomValidity(
-        "Paste a problem link starting with https://leetcode.com/problems/",
-      );
+      field.setCustomValidity("Paste a LeetCode or NeetCode problem link.");
       field.reportValidity();
       return;
     }
@@ -31,9 +30,9 @@ export function manual(open: (details: ProblemDetails) => void) {
   }
   return html`<form class="manual" @submit=${submit}>
     <label
-      >LeetCode problem URL
+      >LeetCode or NeetCode problem URL
       <input
-        aria-label="LeetCode problem URL"
+        aria-label="LeetCode or NeetCode problem URL"
         autofocus
         type="url"
         required
@@ -123,6 +122,7 @@ export function assessment(
   }
 
   return html`<form class="assessment" @change=${preview} @submit=${save}>
+    <div class="site">${siteName(current.slug)}</div>
     <h2>${current.title}</h2>
     ${previous?.lastReviewedOn === localDay() ? html`<p class="same-day">Already rated today. Saving adds another attempt.</p>` : nothing}
     ${options("userDifficulty", "How difficult was this?", difficulties)}
@@ -146,7 +146,7 @@ export function assessment(
           ></textarea>
         </label>
         <label
-          >LeetCode difficulty<select name="level">
+          >${siteName(current.slug)} difficulty<select name="level">
             <option value="">Unknown</option>
             ${levels.map((level) => html`<option value=${level} ?selected=${level === current.leetcodeDifficulty}>${level}</option>`)}
           </select></label

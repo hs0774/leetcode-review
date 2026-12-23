@@ -724,3 +724,93 @@ details[open] summary svg {
 .popup .history-button span {
   display: inline;
 }
+.site {
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 700;
+}
+.site-filter {
+  margin: 0 0 10px auto;
+  padding: 5px 9px;
+  width: auto;
+  font-size: 14px;
+  color: var(--green);
+  font-weight: 600;
+}
+.sync-settings p {
+  font-size: 14px;
+  margin: 8px 0;
+}
+.sync-settings a {
+  color: var(--green);
+  font-weight: 650;
+  text-decoration: underline;
+}
+site-sync {
+  display: block;
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+}
+site-sync:first-of-type {
+  margin-top: 18px;
+}
+site-sync .pair,
+.gap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+site-sync strong {
+  font-size: 17px;
+}
+site-sync .identity {
+  color: var(--green);
+  overflow-wrap: anywhere;
+  margin-top: 0;
+}
+.sync-fields {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+.sync-fields select {
+  font-size: 14px;
+  padding: 9px 6px;
+}
+.gap {
+  justify-content: flex-start;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.gap input[type="number"] {
+  width: 84px;
+  margin: 0;
+  padding: 6px 10px;
+}
+site-sync .primary {
+  margin-bottom: 8px;
+}
+.sync-settings details {
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.sync-settings code {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 680px) {
+  nav {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+  nav .site-filter {
+    margin: 0 0 8px;
+  }
+  header .sync-open span {
+    display: none;
+  }
+  header .wrap {
+    flex-wrap: wrap;
+  }
+}

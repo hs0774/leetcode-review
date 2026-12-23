@@ -3,6 +3,7 @@ import { localDay, plusDays, daysBetween } from "../domain/dates";
 import type { Assessment } from "../domain/model";
 
 const paths = {
+  sync: "M20 11a8 8 0 0 0-14-5L3 9m0-5v5h5M4 13a8 8 0 0 0 14 5l3-3m0 5v-5h-5",
   plus: "M12 5v14M5 12h14",
   backup: "M4 5h16v5H4z M5 10v10h14V10 M10 14h4",
   download: "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",

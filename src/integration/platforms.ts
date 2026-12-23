@@ -1,8 +1,10 @@
 /// <reference types="chrome" />
 
-import { slugSchema, type ProblemDetails } from "../domain/model";
+import { siteName, slugSchema, type ProblemDetails } from "../domain/model";
 
 export function problemUrl(slug: string) {
+  if (siteName(slug) === "NeetCode")
+    return `https://neetcode.io/problems/${slug.slice("neetcode:".length)}`;
   return `https://leetcode.com/problems/${slug}/`;
 }
 
@@ -16,10 +18,14 @@ export function identify(
   } catch {
     return;
   }
+  const neet = ["https://neetcode.io", "https://www.neetcode.io"].includes(
+    url.origin,
+  );
   if (
-    !["https://leetcode.com", "https://www.leetcode.com"].includes(
-      url.origin,
-    ) ||
+    (!neet &&
+      !["https://leetcode.com", "https://www.leetcode.com"].includes(
+        url.origin,
+      )) ||
     url.username ||
     url.password ||
     url.protocol !== "https:"
@@ -29,7 +35,7 @@ export function identify(
   if (section !== "problems" || !slug || !slugSchema.safeParse(slug).success)
     return;
   const name = tabTitle
-    .replace(/\s*[-–|]\s*LeetCode\s*$/i, "")
+    .replace(/\s*[-–|]\s*(LeetCode|NeetCode)\s*$/i, "")
     .replace(/^\d+\.\s*/, "")
     .trim();
   const fallback = slug
@@ -38,11 +44,17 @@ export function identify(
     .join(" ");
   // Reject generic or stale titles during same-tab LeetCode navigation.
   const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-  const title =
-    name && name.length <= 200 && normalize(name) === normalize(slug)
-      ? name
-      : fallback;
-  return { slug, title, leetcodeDifficulty: null, primaryPattern: "" };
+  // NeetCode display names may differ from the URL (e.g. Two Sum).
+  const usableName = neet
+    ? !/^(neetcode.*|practice|problems|loading[.]*|history)$/i.test(name)
+    : normalize(name) === normalize(slug);
+  const title = name && name.length <= 200 && usableName ? name : fallback;
+  return {
+    slug: neet ? "neetcode:" + slug : slug,
+    title,
+    leetcodeDifficulty: null,
+    primaryPattern: "",
+  };
 }
 
 export async function invokedProblem() {

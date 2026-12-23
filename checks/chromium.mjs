@@ -37,6 +37,7 @@ async function launch() {
   const extension = extensions.find((e) => e.name.startsWith("Revisit"));
   assert(extension?.enabled);
   const { id } = extension;
+  console.log("Revisit ID", id);
   return { page, cdp, id, base: `chrome-extension://${id}/` };
 }
 
@@ -163,7 +164,7 @@ async function testDashboard({ page, base }) {
   await page.getByText("All caught up").waitFor();
   await button(page, "Add problem").click();
   await page
-    .getByLabel("LeetCode problem URL")
+    .getByLabel("LeetCode or NeetCode problem URL")
     .fill("https://leetcode.com/problems/two-sum/submissions/1234/");
   await button(page, "Continue").click();
   await page.getByRole("heading", { name: "Record review" }).waitFor();
@@ -207,7 +208,7 @@ async function testDashboard({ page, base }) {
   await popup.setViewportSize({ width: 398, height: 600 });
   await popup.goto(base + "popup.html");
   await button(popup, "Add problem").click();
-  const input = popup.getByLabel("LeetCode problem URL");
+  const input = popup.getByLabel("LeetCode or NeetCode problem URL");
   await input.fill("https://example.org/problems/test/");
   await button(popup, "Continue").click();
   assert.equal(await input.evaluate((el) => el.validity.valid), false);
@@ -260,13 +261,11 @@ async function testDashboard({ page, base }) {
   assert.equal(before.observations.length, 3);
   await button(page, "Backup").click();
   const upload = (buffer) =>
-    page
-      .locator("input[type=file]")
-      .setInputFiles({
-        name: "backup.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(buffer),
-      });
+    page.locator("input[type=file]").setInputFiles({
+      name: "backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(buffer),
+    });
   await upload("invalid");
   await page.getByText(/Invalid JSON/).waitFor();
   assert(await button(page, "Replace library").isDisabled());
@@ -292,14 +291,19 @@ try {
     await readFile(join(dist, "manifest.json"), "utf8"),
   );
   assert.equal(manifest.manifest_version, 3);
-  assert.deepEqual(manifest.permissions, ["activeTab"]);
-  for (const key of [
-    "host_permissions",
-    "content_scripts",
-    "background",
-    "optional_permissions",
-    "optional_host_permissions",
-  ])
+  assert.deepEqual(manifest.permissions, [
+    "activeTab",
+    "storage",
+    "scripting",
+    "alarms",
+  ]);
+  assert.deepEqual(manifest.optional_permissions, ["nativeMessaging"]);
+  assert.deepEqual(manifest.optional_host_permissions, [
+    "https://leetcode.com/*",
+    "https://neetcode.io/*",
+  ]);
+  assert.equal(manifest.background.service_worker, "worker.js");
+  for (const key of ["host_permissions", "content_scripts"])
     assert.equal(manifest[key], undefined);
   const session = await launch();
   await capture(session);
@@ -310,6 +314,56 @@ try {
   const reopened = await download(page);
   assert.deepEqual(reopened.observations, original.observations);
   assert.deepEqual(reopened.problems, original.problems);
+  await button(page, "GitHub sync").click();
+  await button(page, "Connect NeetCode").waitFor();
+  await button(page, "Connect LeetCode").waitFor();
+  await shot(page, "sync");
+  const initial = await page.evaluate(async () => ({
+    permissions: await chrome.permissions.getAll(),
+    scripts: await chrome.scripting.getRegisteredContentScripts(),
+    alarms: await chrome.alarms.getAll(),
+    settings: await chrome.storage.local.get(),
+  }));
+  assert.deepEqual(initial.permissions.origins, []);
+  assert(!initial.permissions.permissions.includes("nativeMessaging"));
+  assert.deepEqual(initial.scripts, []);
+  assert.deepEqual(initial.alarms, []);
+  assert.deepEqual(initial.settings, {});
+  await button(page, "Close").click();
+  await button(page, "Add problem").click();
+  await page
+    .getByLabel("LeetCode or NeetCode problem URL")
+    .fill("https://neetcode.io/problems/two-sum/history?submissionIndex=10");
+  await button(page, "Continue").click();
+  await page.getByRole("heading", { name: "Add to review" }).waitFor();
+  await page.getByText("Easy", { exact: true }).first().click();
+  await page.getByText("Independent", { exact: true }).click();
+  await button(page, "Save assessment").click();
+  await button(page, "All").click();
+  await page.locator(".row").nth(1).waitFor();
+  await shot(page, "both");
+  const filter = page.getByLabel("Filter by site");
+  for (const site of ["LeetCode", "NeetCode"]) {
+    await filter.selectOption(site);
+    assert.equal(await page.locator(".row").count(), 1);
+    assert.equal(await page.locator(".row .site").innerText(), site);
+    assert.equal(
+      await page.locator(".row a").getAttribute("href"),
+      site === "NeetCode"
+        ? "https://neetcode.io/problems/two-sum"
+        : "https://leetcode.com/problems/two-sum/",
+    );
+    await button(page, "History for Two Sum").click();
+    await page.locator(".history li").first().waitFor();
+    assert.equal(await page.locator(".history li").count(), 1);
+    await button(page, "Close").click();
+  }
+  const both = await download(page);
+  assert.equal(both.version, 2);
+  assert.equal(both.problems.length, 2);
+  console.log(
+    "Sync off by default, both providers, independent histories and filters passed",
+  );
   assert.deepEqual(errors, []);
   console.log("Persistence after Chromium restart passed");
 } finally {

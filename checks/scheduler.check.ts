@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { assistance, difficulties, type Assessment } from "../src/domain/model";
 import { schedule } from "../src/domain/scheduler";
 import { daysBetween, plusDays, localDay } from "../src/domain/dates";
-import { identify } from "../src/integration/leetcode";
+import { identify, problemUrl } from "../src/integration/platforms";
 const day = "2026-03-07";
 const rate = (
   userDifficulty: Assessment["userDifficulty"],
@@ -130,4 +130,30 @@ describe("LeetCode capture", () => {
   ])("rejects %s", (url) => {
     expect(identify(url)).toBeUndefined();
   });
+});
+
+describe("NeetCode capture", () => {
+  it("recognizes history links, keeps the display name and opens the canonical problem", () => {
+    const p = identify(
+      "https://neetcode.io/problems/two-integer-sum/history?submissionIndex=42",
+      "Two Sum - NeetCode",
+    )!;
+    expect(p.slug).toBe("neetcode:two-integer-sum");
+    expect(p.title).toBe("Two Sum");
+    expect(problemUrl(p.slug)).toBe(
+      "https://neetcode.io/problems/two-integer-sum",
+    );
+    expect(
+      identify(
+        "https://www.neetcode.io/problems/two-integer-sum?list=neetcode150",
+      )?.slug,
+    ).toBe(p.slug);
+  });
+  it.each([
+    "https://neetcode.io/roadmap",
+    "https://neetcode.io.evil.test/problems/test",
+    "https://u@neetcode.io/problems/a",
+    "https://neetcode.io/problems/a%2Fb",
+    "http://neetcode.io/problems/a",
+  ])("rejects %s", (url) => expect(identify(url)).toBeUndefined());
 });

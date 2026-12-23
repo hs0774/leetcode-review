@@ -136,7 +136,7 @@ export async function openLibrary(name = "revisit") {
     ]);
     return {
       format: "revisit",
-      version: 1,
+      version: problems.some((p) => p.slug.includes(":")) ? 2 : 1,
       exportedAt: new Date().toISOString(),
       problems,
       observations,

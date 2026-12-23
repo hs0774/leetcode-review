@@ -1,11 +1,17 @@
 import { html, render, nothing, type TemplateResult } from "lit-html";
 import { localDay } from "../domain/dates";
-import type { Entry, ProblemDetails, Problem } from "../domain/model";
+import {
+  siteName,
+  type Entry,
+  type ProblemDetails,
+  type Problem,
+} from "../domain/model";
 import { queue, views, type View } from "../domain/queue";
 import { openLibrary } from "../storage/database";
-import { problemUrl } from "../integration/leetcode";
+import { problemUrl } from "../integration/platforms";
 import { assessment, manual } from "./assessment";
 import { backupPanel } from "./backup";
+import { syncPanel } from "./sync";
 import { historyPanel } from "./history";
 import {
   brand,
@@ -36,6 +42,7 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
   try {
     const db = await openLibrary();
     let entries: Entry[] = await db.list();
+    let filter = "All sites";
     let view: View = "Due today";
     let day = localDay();
     let screen: TemplateResult | undefined;
@@ -129,6 +136,7 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
         <div class="item">
           ${problemLink(p.title, problemUrl(p.slug))}
           <div class="meta">
+            <span class="site">${siteName(p.slug)}</span>
             <span
               class=${!isRecent && p.nextReviewDate < day ? "overdue" : "date"}
             >
@@ -155,15 +163,15 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
         </div>
       </li>`;
     }
-    function empty() {
+    function empty(entries: Entry[]) {
       const next = queue(entries, "Upcoming", day)[0];
       if (!entries.length)
         return html`<div class="empty">
           ${illustration}
           <h2>Add your first problem</h2>
           <p>
-            Open Revisit on a LeetCode problem or paste a link here. Rate your
-            attempt to schedule a review.
+            Open Revisit on a LeetCode or NeetCode problem or paste a link here.
+            Rate your attempt to schedule a review.
           </p>
           <button class="primary" @click=${add}>
             ${icon("link")} Paste problem URL
@@ -190,8 +198,27 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
       draw();
     }
     function draw() {
-      const items = queue(entries, view, day);
-      const count = queue(entries, "Due today", day).length;
+      const sites = new Set(entries.map((e) => siteName(e.problem.slug)));
+      if (sites.size < 2) filter = "All sites";
+      const selected =
+        filter === "All sites"
+          ? entries
+          : entries.filter((e) => siteName(e.problem.slug) === filter);
+      const items = queue(selected, view, day);
+      const count = queue(selected, "Due today", day).length;
+      const siteFilter =
+        sites.size > 1
+          ? html`<select
+              class="site-filter"
+              aria-label="Filter by site"
+              @change=${(event: Event) => {
+                filter = (event.currentTarget as HTMLSelectElement).value;
+                draw();
+              }}
+            >
+              ${["All sites", "LeetCode", "NeetCode"].map((s) => html`<option ?selected=${s === filter}>${s}</option>`)}
+            </select>`
+          : nothing;
       const addButton = html`<button
         class=${popup ? "quiet" : "primary"}
         @click=${add}
@@ -205,6 +232,14 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
             popup
               ? dashboardLink
               : html`<div class="actions">
+                  <button
+                    class="quiet sync-open"
+                    aria-label="GitHub sync"
+                    title="GitHub sync"
+                    @click=${() => panel("GitHub sync", syncPanel())}
+                  >
+                    ${icon("sync", 18)}<span>GitHub sync</span>
+                  </button>
                   <button
                     class="quiet"
                     @click=${() => panel("Backup & restore", backupPanel(db, saved, close))}
@@ -229,9 +264,10 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
             </div>
             ${
               popup
-                ? nothing
+                ? siteFilter
                 : html`<nav aria-label="Review views">
                     ${views.map((v) => html`<button aria-pressed=${v === view} @click=${() => switchView(v)}>${v}${v === "Due today" ? html`<span class="count">${count}</span>` : nothing}</button>`)}
+                    ${siteFilter}
                   </nav>`
             }
             ${
@@ -239,7 +275,7 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
                 ? html`<ul class="queue">
                     ${items.map(row)}
                   </ul>`
-                : empty()
+                : empty(selected)
             }
           </main>`
         }`,

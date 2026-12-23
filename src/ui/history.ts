@@ -1,7 +1,11 @@
 import { html, nothing } from "lit-html";
-import type { Problem, ReviewObservation } from "../domain/model";
+import {
+  siteName,
+  type Problem,
+  type ReviewObservation,
+} from "../domain/model";
 import { dateText, icon, problemLink, summary } from "./shared";
-import { problemUrl } from "../integration/leetcode";
+import { problemUrl } from "../integration/platforms";
 
 export function historyPanel(
   p: Problem,
@@ -11,7 +15,7 @@ export function historyPanel(
   return html`<section class="history">
     <h2>${problemLink(p.title, problemUrl(p.slug))}</h2>
     <p>
-      ${[p.leetcodeDifficulty && "LeetCode " + p.leetcodeDifficulty, p.primaryPattern].filter(Boolean).join(" · ")}
+      ${[[siteName(p.slug), p.leetcodeDifficulty].filter(Boolean).join(" "), p.primaryPattern].filter(Boolean).join(" · ")}
     </p>
     <div class="prediction">
       ${icon("calendar")}Next review · ${dateText(p.nextReviewDate, true)}

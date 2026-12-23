@@ -8,7 +8,7 @@ import { schedule } from "../domain/scheduler";
 
 const schema = z.strictObject({
   format: z.literal("revisit"),
-  version: z.literal(1),
+  version: z.literal([1, 2]),
   exportedAt: z.iso.datetime({ precision: 3 }),
   problems: z.array(problemSchema),
   observations: z.array(observationSchema),
@@ -18,7 +18,7 @@ export type Backup = z.infer<typeof schema>;
 export function validateBackup(value: unknown): Backup {
   const result = schema.safeParse(value);
   if (!result.success)
-    throw new Error("This file is not a supported Revisit v1 backup.");
+    throw new Error("This file is not a supported Revisit backup.");
   const data = result.data;
   const problems = new Map(data.problems.map((p) => [p.slug, p]));
   const ids = new Set<string>();
@@ -40,9 +40,11 @@ export function validateBackup(value: unknown): Backup {
     new Error(
       "Incomplete or inconsistent review history. Nothing was replaced.",
     );
+  if (data.version === 1 && data.problems.some((p) => p.slug.includes(":")))
+    throw invalid();
   if (problems.size !== data.problems.length) throw invalid();
 
-  // Verify every link in the v1 history before opening a write transaction.
+  // Verify every link in the review history before opening a write transaction.
   for (const event of [...data.observations].sort(
     (a, b) => a.sequence - b.sequence,
   )) {

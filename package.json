@@ -1,6 +1,6 @@
 {
   "name": "leetcode-review",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,10 +8,10 @@
   },
   "scripts": {
     "build": "vite build",
-    "test": "vitest run",
+    "test": "vitest run && python3 -B -m unittest discover -s helper",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "smoke": "npm run build && node checks/chromium.mjs",
+    "smoke": "npm run build && node checks/chromium.mjs && node checks/sync.mjs",
     "check": "npm run typecheck && npm run lint && npm test && npm run smoke"
   },
   "dependencies": {

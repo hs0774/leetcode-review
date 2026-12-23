@@ -1,10 +1,10 @@
 # Revisit
 
-A personal spaced-review queue for LeetCode. Each recorded attempt supplies new evidence about how independently you can solve that problem.
+A personal spaced-review queue for LeetCode, NeetCode or both. Each recorded attempt supplies new evidence about how independently you can solve that problem.
 
 ## Install in Chrome
 
-1. Use the built `dist/` folder or extract the local ZIP into a permanent folder. The folder you select must contain `manifest.json`.
+1. Use the built `dist/` folder or extract the release ZIP and select its `dist/` folder. The folder you select must contain `manifest.json`.
 2. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select that folder.
 3. Pin **Revisit** from the Extensions menu. After solving or practicing a problem, click the pin, choose both ratings and **Save assessment**. Wait for the save confirmation before closing the popup.
 4. Select **Dashboard** for your review queue. On other sites the popup shows due problems and a manual **Add problem** action.
@@ -13,9 +13,9 @@ To update, rebuild in the same location and click **Reload** on the extensions p
 
 ## Daily use
 
-- Click a problem title to open it on LeetCode. Record the result through the pin or **Record review**. You can enter a difficult attempt even if you needed the solution.
-- **Add problem** accepts HTTPS links under `leetcode.com/problems/<slug>/` or the www equivalent. Different problem subpages share one slug. You can correct the suggested title in the optional details.
-- Your own difficulty and assistance determine scheduling. Official LeetCode difficulty and primary pattern are optional problem metadata. A short note belongs to the current attempt. History shows these details. The queue hides patterns and notes so you can try to recognize the technique yourself.
+- Click a problem title to open it on its original site. Record the result through the pin or **Record review**. You can enter a difficult attempt even if you needed the solution.
+- **Add problem** accepts HTTPS links under `leetcode.com/problems/<slug>/` and `neetcode.io/problems/<slug>` or their www equivalents. Subpages share a history within a site. The same problem on both sites gets two separate histories, schedules and source links. When both are present the site filter applies to the queue and due count. You can correct the suggested title in the optional details.
+- Your own difficulty and assistance determine scheduling. Official difficulty and primary pattern are optional problem metadata. A short note belongs to the current attempt. History shows these details. The queue hides patterns and notes so you can try to recognize the technique yourself.
 - **Due today** includes overdue problems, oldest first. **Not today** moves a due problem to tomorrow on the local calendar. It writes only the current due date. It creates no observation and leaves the interval, last assessment and streak intact. History retains the date originally scheduled.
 - **Upcoming** sorts by due date. **Recent** shows each problem once, ordered by its latest observation. **All** sorts titles alphabetically. The history icon opens every attempt, latest first.
 
@@ -41,7 +41,17 @@ These are transparent starting heuristics. A hard attempt with significant help 
 
 ## Data, privacy and recovery
 
-The only manifest permission is [activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab). On invocation, the popup checks the active tab URL and uses a matching problem title when available. It keeps the problem identity, not the full browsing URL. No page scripts, submission detection, private APIs, background worker, account, sync, telemetry or remote assets. Opening a problem link makes a normal browser visit to LeetCode.
+The popup uses [activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) to recognize the URL and title when invoked. Reviews work without persistent site access. GitHub sync starts off. The extension has local settings, scripting and alarm capabilities. It requests site access and native messaging only at connection. No telemetry or remote assets.
+
+### Optional GitHub sync
+
+Follow the [helper setup guide](helper/README.md) for Chrome on macOS or Linux. From **Dashboard → GitHub sync**, connect either site or both. Each site can use manual or automatic sync with its own private repository. Choose every accepted submission, one per problem or a minimum number of calendar days between synced solves (default 30). An acceptance never creates a rating or changes a review date.
+
+The optional worker uses a dedicated tab to verify the paired profile and collect accepted submissions. Automatic checks run on acceptance signals, after submission, on Chrome startup and every 12 hours while Chrome runs. Manual scans can catch up or import full available history. Source code and submission details go to your selected private GitHub repositories through the local helper. Never enable two independent publishers for the same site.
+
+### Local backups
+
+LeetCode-only backups retain v1 format. Libraries with NeetCode data export as v2 with site-specific keys. Both are accepted. The original LeetCode database keys stay unchanged. Backups exclude sync settings, account connections and solutions.
 
 IndexedDB is local to this extension and browser profile. Device or profile loss, storage eviction and uninstall can lose your library. **Dashboard → Backup → Export JSON** downloads all problems, schedules and observations, including notes, as unencrypted text. Keep this file private. To move computers, export on the source and restore on the destination.
 
@@ -49,7 +59,7 @@ IndexedDB is local to this extension and browser profile. Device or profile loss
 
 ## Development
 
-Use Node 22.23.2 in this directory. The dependency lockfile and scripts are standalone.
+Use Node 22.23.2, Python 3.9+ and Git in this directory. The dependency lockfile and scripts are standalone.
 
 ```sh
 npm ci
@@ -58,7 +68,7 @@ npx playwright install chromium
 npm run check
 ```
 
-`npm run check` runs TypeScript, ESLint, Vitest and a production-build Chromium smoke test. `npm run smoke` uses a disposable profile with the bundled Chromium, exercises the toolbar action against an offline LeetCode URL fixture, advances the calendar, tests export/restore and reopens the profile. No personal Chrome data or LeetCode account is involved.
+`npm run check` runs TypeScript, ESLint, Vitest, temporary Git archive tests and production-build Chromium tests. `npm run smoke` uses a disposable profile with the bundled Chromium, exercises the toolbar action against an offline LeetCode URL fixture, advances the calendar, tests export/restore and reopens the profile. A second isolated copy uses a simulated native bridge and offline site pages to test sync. The tests use no personal Chrome data or real GitHub writes.
 
 - `src/domain` contains scheduling, calendar arithmetic, schemas and queue ordering. Changes to the algorithm require versioning so previous schedules remain interpretable.
 - `src/integration` handles the browser tab and URL normalization. `src/ui` shares one assessment form across both surfaces.

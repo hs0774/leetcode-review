@@ -13,12 +13,23 @@ export const slugSchema = z
   .string()
   .max(200)
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+// Unprefixed keys are the original LeetCode IDs in existing libraries and backups.
+const problemKey = z.union([
+  slugSchema,
+  z
+    .string()
+    .startsWith("neetcode:")
+    .refine((id) => slugSchema.safeParse(id.slice("neetcode:".length)).success),
+]);
+export function siteName(id: string) {
+  return id.startsWith("neetcode:") ? "NeetCode" : "LeetCode";
+}
 const interval = z.int().min(1).max(180);
 const day = z.iso.date();
 const instant = z.iso.datetime({ precision: 3 });
 
 export const detailsSchema = z.strictObject({
-  slug: slugSchema,
+  slug: problemKey,
   title: z
     .string()
     .min(1)
@@ -44,7 +55,7 @@ export const problemSchema = detailsSchema.extend({
 });
 export const observationSchema = assessmentSchema.extend({
   id: z.uuid(),
-  problemSlug: slugSchema,
+  problemSlug: problemKey,
   sequence: z.int().positive(),
   kind: z.enum(["FIRST_SOLVE", "REVIEW"]),
   reviewedAt: instant,

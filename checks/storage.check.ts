@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { openLibrary, type Library } from "../src/storage/database";
-import { identify } from "../src/integration/leetcode";
+import { identify } from "../src/integration/platforms";
 import { validateBackup, type Backup } from "../src/storage/backup";
 import { queue } from "../src/domain/queue";
 import { localDay } from "../src/domain/dates";
@@ -144,7 +144,7 @@ it("rejects malformed data without touching the current library", async () => {
     (b) => (b.problems[0]!.slug = "../test"),
     (b) => (b.problems[0]!.nextReviewDate = "2026-02-31"),
     (b) => b.observations[0]!.sequence++,
-    (b) => Object.assign(b, { version: 2 }),
+    (b) => Object.assign(b, { version: 3 }),
   ];
   for (const corrupt of badInputs) {
     const bad = structuredClone(snapshot);
@@ -205,4 +205,27 @@ it("keeps a same-day retry as a separate observation without awarding extra grow
     intervalDays: 2,
   });
   expect(validateBackup(await db.backup()).observations).toHaveLength(3);
+});
+
+it("keeps the same slug independent by site across v1 and v2 restores", async () => {
+  const nc = identify(
+    "https://neetcode.io/problems/two-sum/history?submissionIndex=42",
+  )!;
+  await db.record(first, rating, undefined, date(1));
+  const legacy = await db.backup();
+  expect(legacy.version).toBe(1);
+  await db.record(nc, easy, undefined, date(2));
+  const mixed = await db.backup();
+  expect(mixed.version).toBe(2);
+  expect(() => validateBackup({ ...mixed, version: 1 })).toThrow();
+  expect(await db.history(first.slug)).toEqual(legacy.observations);
+  expect((await db.history(nc.slug))[0]?.scheduledIntervalDays).toBe(60);
+  await db.restore(legacy, mixed.problems);
+  expect(await db.history(nc.slug)).toHaveLength(0);
+  await db.restore(mixed, (await db.backup()).problems);
+  expect((await db.backup()).observations).toEqual(mixed.observations);
+  expect((await db.list()).map((e) => e.problem.slug).sort()).toEqual([
+    "neetcode:two-sum",
+    "two-sum",
+  ]);
 });
