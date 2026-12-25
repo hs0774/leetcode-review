@@ -423,7 +423,7 @@ legend {
   font-size: 14px;
   display: block;
 }
-input:not([type="radio"]),
+input:not([type="radio"]):not([type="checkbox"]),
 select,
 textarea {
   background: white;

@@ -6,8 +6,14 @@ const platforms = {
   neetcode: { label: "NeetCode", origin: "https://neetcode.io/*" },
 };
 type Site = keyof typeof platforms;
+type Visibility = "private" | "public";
 type Settings = {
-  identity: { account: string; repo: string; timezone: string };
+  identity: {
+    account: string;
+    repo: string;
+    timezone: string;
+    visibility?: Visibility;
+  };
   auto: boolean;
   repeat: "interval" | "first" | "all";
   days: number;
@@ -24,6 +30,8 @@ const sites = Object.keys(platforms) as Site[];
 class SiteSync extends HTMLElement {
   private site!: Site;
   private draft?: Settings;
+  private visibility: Visibility = "private";
+  private publicApproved = false;
   private dirty = false;
   private loading = false;
   private error = "";
@@ -51,6 +59,8 @@ class SiteSync extends HTMLElement {
     const key = this.site + "Status";
     if (changes[this.site]) {
       this.draft = changes[this.site]!.newValue as Settings | undefined;
+      this.visibility = "private";
+      this.publicApproved = false;
       this.dirty = false;
       this.confirm = false;
     }
@@ -75,6 +85,8 @@ class SiteSync extends HTMLElement {
       const response = await chrome.runtime.sendMessage({
         site: this.site,
         type,
+        visibility: this.visibility,
+        publicApproved: this.publicApproved,
         auto: this.draft?.auto,
         repeat: this.draft?.repeat,
         days: this.draft?.days,
@@ -120,7 +132,7 @@ class SiteSync extends HTMLElement {
                 </button>`
               : html`<button
                   class="outline"
-                  ?disabled=${this.loading}
+                  ?disabled=${this.loading || (this.visibility === "public" && !this.publicApproved)}
                   @click=${() => this.send("pair")}
                 >
                   Connect ${label}
@@ -137,6 +149,20 @@ class SiteSync extends HTMLElement {
                     rel="noopener noreferrer"
                     >${d.identity.repo} ${icon("arrow", 13)}</a
                   >
+                </p>
+                <p>
+                  ${
+                    d.identity.visibility
+                      ? html`Verified at connection ·
+                          <strong>${d.identity.visibility}</strong>. Visibility
+                          is checked again before upload.`
+                      : "Private required · Legacy connection. Exact visibility was not recorded."
+                  }
+                  ${
+                    d.identity.visibility === "public"
+                      ? "Anyone can read this archive, including past solutions added by Import history."
+                      : nothing
+                  }
                 </p>
                 <form
                   @submit=${(e: Event) => {
@@ -251,7 +277,43 @@ class SiteSync extends HTMLElement {
                 <p aria-live="polite">
                   ${state?.busy ? "Checking accepted solutions…" : state?.checked && !state.error ? `${state.added} added · ${state.total} archived · ${new Date(state.checked * 1000).toLocaleString()}` : nothing}
                 </p>`
-            : nothing
+            : html`<label
+                  >Required repository visibility
+                  <select
+                    .value=${this.visibility}
+                    ?disabled=${this.loading}
+                    @change=${(event: Event) => {
+                      this.visibility = (event.target as HTMLSelectElement)
+                        .value as Visibility;
+                      this.publicApproved = false;
+                      this.error = "";
+                      this.draw();
+                    }}
+                  >
+                    <option value="private">Private</option>
+                    <option value="public">Public</option>
+                  </select>
+                </label>
+                ${
+                  this.visibility === "public"
+                    ? html`<label class="gap">
+                        <input
+                          type="checkbox"
+                          .checked=${this.publicApproved}
+                          ?disabled=${this.loading}
+                          @change=${(event: Event) => {
+                            this.publicApproved = (
+                              event.target as HTMLInputElement
+                            ).checked;
+                            this.draw();
+                          }}
+                        />
+                        I understand anyone can read my accepted code, comments,
+                        solution links, dates and Git name and email, including
+                        imported history.
+                      </label>`
+                    : nothing
+                }`
         }
         <div role="alert">${this.error || (d && state?.error) || ""}</div>
       </section>`,
@@ -265,8 +327,15 @@ export function syncPanel() {
   return html`<div class="sync-settings">
     <h2>Save accepted solutions</h2>
     <p>
-      Connect either site to a private GitHub repo. Only accepted code and
-      submission details go to GitHub. Ratings and notes stay here.
+      Choose an existing repository for each site in the helper. Match its
+      visibility here. Changing a selection never changes GitHub or starts sync.
+      Connections start in Manual mode.
+    </p>
+    <p>
+      GitHub receives accepted code including comments, problem titles and
+      links, submission links and IDs, language, times, activity counts, and
+      your Git name and email. Problem statements are not collected. Ratings and
+      notes stay local.
     </p>
     ${sites.map((site) => html`<site-sync site=${site}></site-sync>`)}
     <details>

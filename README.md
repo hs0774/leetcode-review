@@ -45,9 +45,9 @@ The popup uses [activeTab](https://developer.chrome.com/docs/extensions/develop/
 
 ### Optional GitHub sync
 
-Follow the [helper setup guide](helper/README.md) for Chrome on macOS or Linux. From **Dashboard → GitHub sync**, connect either site or both. Each site can use manual or automatic sync with its own private repository. Choose every accepted submission, one per problem or a minimum number of calendar days between synced solves (default 30). An acceptance never creates a rating or changes a review date.
+Follow the [helper setup guide](helper/README.md) for Chrome on macOS or Linux. From **Dashboard → GitHub sync**, connect either site or both. Each site uses a separate existing repository. Private is the default. For a public archive, explicitly choose public for that site in both the helper and dashboard and acknowledge who can see the contents. This checks the repository's visibility without changing it. New connections start in Manual mode. Choose every accepted submission, one per problem or a minimum number of calendar days between synced solves (default 30). An acceptance never creates a rating or changes a review date.
 
-The optional worker uses a dedicated tab to verify the paired profile and collect accepted submissions. Automatic checks run on acceptance signals, after submission, on Chrome startup and every 12 hours while Chrome runs. Manual scans can catch up or import full available history. Source code and submission details go to your selected private GitHub repositories through the local helper. Never enable two independent publishers for the same site.
+The optional worker uses a dedicated tab to verify the paired profile and collect accepted submissions. Automatic checks run on acceptance signals, after submission, on Chrome startup and every 12 hours while Chrome runs. Manual scans can catch up or import full available history. Source code and submission details go to your selected GitHub repositories through the local helper. Public repositories expose the code including comments, links, submission identifiers, times, language, aggregate activity and Git author name and email. Problem statements are not collected. New pairings require authenticated GitHub CLI access to read repository metadata. Never enable two independent publishers for the same site.
 
 ### Local backups
 

@@ -202,6 +202,8 @@ async function syncSite(site, settings, full, previous) {
       identity,
       policy: { repeat, days },
     });
+    if ((info.visibility ?? "private") !== (identity.visibility ?? "private"))
+      throw new Error("Destination visibility changed. Reconnect this site.");
     const start = Math.floor(Date.now() / 1000);
     const since = full
       ? 0
@@ -335,24 +337,54 @@ async function disconnect(site) {
   if (!Object.keys(await local.get(sites)).length)
     await chrome.permissions.remove({ permissions: ["nativeMessaging"] });
 }
-async function control({ type, site, repeat, days, auto }) {
+async function control({
+  type,
+  site,
+  repeat,
+  days,
+  auto,
+  visibility = "private",
+  publicApproved,
+}) {
   const existing = await config(site);
   if (type === "off") return disconnect(site);
   if (!(await chrome.permissions.contains(grant(site))))
     throw new Error("Allow this site and the local helper to connect.");
   if (type === "pair" && !existing) {
+    if (
+      !["private", "public"].includes(visibility) ||
+      (visibility === "public" && publicApproved !== true)
+    )
+      throw new Error("Confirm public sharing before connecting.");
     try {
       const port = chrome.runtime.connectNative(host);
       try {
-        const { account, repo, timezone } = await call(port, {
+        const {
+          account,
+          repo,
+          timezone,
+          visibility: verified,
+        } = await call(port, {
           action: "info",
           site,
         });
         if (!/^[A-Za-z0-9_-]{1,80}$/.test(account) || !repo)
           throw new Error("Check the local pairing.");
+        if (verified !== undefined && !["public", "private"].includes(verified))
+          throw new Error("Unsupported repository visibility.");
+        if ((verified ?? "private") !== visibility)
+          throw new Error(
+            verified
+              ? `${repo} is ${verified}. You selected ${visibility}. Nothing connected.`
+              : "This helper only supports private repositories. Upgrade it for public targets.",
+          );
+        const identity = { site, account, repo, timezone };
+        if (verified) identity.visibility = verified;
+        if (await config(site))
+          throw new Error("This site is already connected.");
         await local.set({
           [site]: {
-            identity: { site, account, repo, timezone },
+            identity,
             auto: false,
             repeat: "interval",
             days: 30,
@@ -363,7 +395,17 @@ async function control({ type, site, repeat, days, auto }) {
         port.disconnect();
       }
     } catch (error) {
-      await disconnect(site);
+      // Never tear down a pairing completed by another dashboard while
+      // this request was waiting for repository verification.
+      if (!(await config(site))) {
+        const prompts = await chrome.scripting.getRegisteredContentScripts({
+          ids: ["review-prompt-" + site],
+        });
+        if (!prompts.length)
+          await chrome.permissions.remove({ origins: grant(site).origins });
+        if (!Object.keys(await local.get(sites)).length)
+          await chrome.permissions.remove({ permissions: ["nativeMessaging"] });
+      }
       throw error;
     }
     return;

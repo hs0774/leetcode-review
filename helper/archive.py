@@ -1,5 +1,6 @@
-"""Validate accepted attempts and append them to a dedicated private archive."""
+"""Validate accepted attempts and append them to a dedicated, visibility-checked archive."""
 
+import json
 import os
 import re
 import shutil
@@ -13,12 +14,16 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parent
 GIT = shutil.which("git")
 TZ = None
+GH = None
+VISIBILITY = {}
 SITES, REMOTE, ANCHORS = {}, {}, {}
 NAME = EMAIL = ""
 
 
 def configure(config):
-    global GIT, TZ, NAME, EMAIL
+    global GIT, TZ, NAME, EMAIL, GH
+    GH = config.get("gh")
+    VISIBILITY.clear()
     GIT = config["git"]
     TZ = ZoneInfo(config["timezone"])
     NAME, EMAIL = config["name"], config["email"]
@@ -27,6 +32,9 @@ def configure(config):
     ANCHORS.clear()
     for site, dest in config["sites"].items():
         require(site in ("leetcode", "neetcode"), "Invalid provider")
+        if "visibility" in dest:
+            require(dest["visibility"] in ("private", "public"), "Invalid visibility")
+            VISIBILITY[site] = dest["visibility"]
         SITES[site] = dest["account"]
         REMOTE[site] = "git@github.com:" + dest["repo"] + ".git"
         if dest.get("anchor"):
@@ -123,6 +131,43 @@ def check_private(site):
         timeout=20,
     )
     require(status == b"404", f"{site} privacy check failed, HTTP {status.decode()}")
+
+
+def check_visibility(site):
+    require(site in SITES, "Unknown destination")
+    if site not in VISIBILITY:
+        # Existing private-only installations use the original check together
+        # with SSH access. Never infer permission for public uploads from it.
+        check_private(site)
+        return None
+    repo = REMOTE[site].removeprefix("git@github.com:").removesuffix(".git")
+    error = "Cannot verify visibility. Check GitHub CLI access to the repository."
+    require(GH, error)
+    try:
+        metadata = json.loads(subprocess.check_output(
+            [GH, "api", "--hostname", "github.com", "--method", "GET", "repos/" + repo],
+            env={**os.environ, "GH_PROMPT_DISABLED": "1", "GH_NO_UPDATE_NOTIFIER": "1"},
+            stderr=subprocess.DEVNULL,
+            timeout=20,
+        ))
+    except (subprocess.SubprocessError, OSError, ValueError):
+        raise ValueError(error) from None
+    require(
+        isinstance(metadata, dict)
+        and isinstance(metadata.get("full_name"), str)
+        and metadata["full_name"].lower() == repo.lower(),
+        "Unexpected GitHub destination. Check the pairing.",
+    )
+    actual = metadata.get("visibility")
+    require(
+        actual in ("private", "public") and metadata.get("private") is (actual == "private"),
+        "Unsupported or inconsistent repository visibility. Sync blocked.",
+    )
+    require(
+        actual == VISIBILITY[site],
+        f"{repo} is {actual}. Expected {VISIBILITY[site]}. Sync blocked.",
+    )
+    return actual
 
 
 def remote_head(site):
@@ -408,11 +453,11 @@ class Archive:
     def publish(self):
         if not self.new:
             return
-        check_private(self.site)
         require(
             remote_head(self.site) == self.original,
             "Concurrent update, retry from fresh history",
         )
+        check_visibility(self.site)
         # An ordinary fast-forward push. A competing writer causes a retry, never a force push.
         git(self.repo, "push", REMOTE[self.site], self.tip + ":refs/heads/main")
         require(

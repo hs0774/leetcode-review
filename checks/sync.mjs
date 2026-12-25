@@ -29,6 +29,8 @@ function bridge() {
     return chrome.tabs.update(tab.id, { url });
   };
   const synced = new Set();
+  const targets = { leetcode: "public", neetcode: "private" };
+  globalThis.mockActions = [];
   chrome.runtime.connectNative = () => {
     const onMessage = event();
     let site, added;
@@ -37,17 +39,22 @@ function bridge() {
       onDisconnect: event(),
       disconnect() {},
       postMessage(msg) {
+        globalThis.mockActions.push(msg.action);
         let response = { ok: true };
         if (msg.action === "info") {
           Object.assign(response, {
             account: "student",
             repo: "student/" + msg.site,
             timezone: "UTC",
+            visibility: targets[msg.site],
           });
         } else if (msg.action === "scan") {
           site = msg.site;
           added = 0;
           response.since = 0;
+          response.visibility = targets[site];
+          if (msg.identity.visibility !== targets[site])
+            response = { ok: false, error: "Unexpected target visibility" };
         } else if (msg.action === "plan") {
           if (
             msg.rows.length !== 1 ||
@@ -158,8 +165,51 @@ try {
   await button(page, "GitHub sync").click();
   const nc = page.locator("site-sync[site=neetcode]");
   const lc = page.locator("site-sync[site=leetcode]");
+  const pick = (root) => root.getByLabel("Required repository visibility");
+  const actions = () => sw.evaluate(() => globalThis.mockActions);
+  const legacy = {
+    identity: {
+      site: "neetcode",
+      account: "learner",
+      repo: "student/legacy",
+      timezone: "UTC",
+    },
+    days: 42,
+    repeat: "interval",
+    auto: false,
+    revision: "existing",
+  };
+  await page.evaluate(
+    (neetcode) => chrome.storage.local.set({ neetcode }),
+    legacy,
+  );
+  await nc.getByText(/Legacy connection/).waitFor();
+  await pick(lc).selectOption("public");
+  await pick(lc).selectOption("private");
+  assert.deepEqual(
+    await page.evaluate(
+      async () => (await chrome.storage.local.get("neetcode")).neetcode,
+    ),
+    legacy,
+  );
+  assert.deepEqual(await actions(), []);
+  await button(nc, "Disconnect").click();
+  await button(nc, "Connect NeetCode").waitFor();
+  assert.equal(await pick(nc).inputValue(), "private");
+  assert.equal(await pick(lc).inputValue(), "private");
+  await pick(nc).selectOption("public");
+  assert(await button(nc, "Connect NeetCode").isDisabled());
+  await nc.getByRole("checkbox").check();
+  await pick(nc).selectOption("private");
+  assert.deepEqual(await actions(), []);
+  assert.equal(traffic.length, 0);
   await button(nc, "Connect NeetCode").click();
   await nc.getByLabel("Sync mode").waitFor();
+  await nc
+    .getByText("Verified at connection · private", { exact: false })
+    .waitFor();
+  assert.deepEqual(await actions(), ["info"]);
+  assert.equal(traffic.length, 0);
   assert.equal(
     await nc.getByLabel("Days between synced solves").inputValue(),
     "30",
@@ -182,7 +232,29 @@ try {
     ),
     0,
   );
+  const otherSettings = () =>
+    page.evaluate(
+      async () => (await chrome.storage.local.get("neetcode")).neetcode,
+    );
+  const prior = await otherSettings();
+  const previousActions = await actions();
   await button(lc, "Connect LeetCode").click();
+  await lc.getByText("student/leetcode is public", { exact: false }).waitFor();
+  assert.equal(await lc.getByLabel("Sync mode").count(), 0);
+  await pick(lc).selectOption("public");
+  assert(await button(lc, "Connect LeetCode").isDisabled());
+  await lc.getByRole("checkbox").check();
+  assert.deepEqual(await actions(), [...previousActions, "info"]);
+  await button(lc, "Connect LeetCode").click();
+  await lc
+    .getByText("Verified at connection · public", { exact: false })
+    .waitFor();
+  assert.equal(await lc.getByLabel("Sync mode").inputValue(), "manual");
+  assert.deepEqual(await actions(), [...previousActions, "info", "info"]);
+  assert.deepEqual(await otherSettings(), prior);
+  console.log(
+    "Private default, mismatched visibility blocked, public consent, manual pairing and preserved second site passed",
+  );
   await lc.getByLabel("Sync mode").selectOption("auto");
   await lc.getByLabel("Accepted solutions").selectOption("all");
   await button(lc, "Save LeetCode settings").click();

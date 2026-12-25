@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Revisit – LeetCode & NeetCode Review",
-  "description": "Schedule reviews for LeetCode or NeetCode. Keep ratings local and optionally sync accepted solutions to private GitHub repos.",
+  "description": "Schedule reviews for LeetCode or NeetCode. Keep ratings local and optionally sync accepted solutions to GitHub repos.",
   "version": "1.1.0",
   "permissions": ["activeTab", "storage", "scripting", "alarms"],
   "icons": {

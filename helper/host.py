@@ -46,16 +46,25 @@ def session(config):
         "repo": dest["repo"],
         "timezone": config["timezone"],
     }
+    if "visibility" in dest:
+        identity["visibility"] = dest["visibility"]
     if hello["action"] == "info":
+        if "visibility" in identity:
+            core.check_visibility(site)
         write(dict(ok=True, **identity))
         return
+    # Existing private connections predate visibility. Public always needs
+    # an explicit, matching choice from both the dashboard and the helper.
+    expected = dict(identity)
+    if expected.get("visibility") == "private" and "visibility" not in (hello.get("identity") or {}):
+        del expected["visibility"]
     core.require(
-        hello.get("identity") == identity, "Pairing changed. Reconnect this site."
+        hello.get("identity") == expected, "Pairing changed. Reconnect this site."
     )
     policy = hello["policy"]
     core.eligible(set(), None, policy)
     with tempfile.TemporaryDirectory(prefix="revisit-") as tmp:
-        core.check_private(site)
+        core.check_visibility(site)
         a = core.Archive(core.clone(tmp, site), site)
         write(dict(ok=True, **identity, since=a.since, total=len(a.files)))
         request = read()
@@ -133,6 +142,6 @@ if __name__ == "__main__":
         write(
             {
                 "ok": False,
-                "error": "Check your connection, private repository and GitHub SSH access.",
+                "error": "Check your connection, repository and GitHub access.",
             }
         )

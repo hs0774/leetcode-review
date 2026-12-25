@@ -10,7 +10,7 @@
   <body>
     <main>
       <a href="dashboard.html">← Dashboard</a>
-      <h1>Connect a private repository</h1>
+      <h1>Connect a GitHub repository</h1>
       <p>
         Reviews work without this setup. Optional sync uses your computer’s
         GitHub SSH access and a local helper for Chrome on macOS or Linux.
@@ -23,10 +23,11 @@
             target="_blank"
             rel="noreferrer"
             >GitHub SSH connection</a
-          >. Pick an email linked to your GitHub account.
+          >. New pairings require the GitHub CLI (gh) signed in with permission
+          to read repository metadata. Pick an email linked to your GitHub account.
         </li>
         <li>
-          Create one <strong>empty private GitHub repository</strong> per site,
+          Choose one <strong>empty private GitHub repository</strong> per site by default,
           with main as the default branch. Skip the initial README. Existing
           Revisit archives also work. Disable other tools that publish your
           submissions.
@@ -47,14 +48,23 @@ python3 helper/install.py \
   --leetcode YOUR_USERNAME OWNER/leetcode \
   --neetcode YOUR_USERNAME OWNER/neetcode</pre>
       <p>
-        The installer verifies the destinations before pairing. Running it again
-        replaces the pairing on this computer. Never enter a password or token
-        here.
+        The installer checks the existing visibility. To use a public target,
+        add <code>--leetcode-visibility public</code> or
+        <code>--neetcode-visibility public</code> for that site. Neither option
+        changes GitHub settings. Omitted sites keep their pairing. Never enter
+        a password or token here.
+      </p>
+      <p>
+        <strong>Anyone can read a public archive.</strong> It contains accepted
+        source including comments, problem and submission links, titles,
+        identifiers, language, times, activity counts and Git name and email.
+        This includes any history you import. Review notes and ratings stay local.
       </p>
       <h2>Choose how to sync</h2>
       <p>
-        In <strong>Dashboard → GitHub sync</strong>, connect a site, allow
-        access and check the account and destination. Keep manual mode or save
+        In <strong>Dashboard → GitHub sync</strong>, choose the same visibility
+        and confirm public sharing if applicable. Connect the site, allow access
+        and check the account, repository and verified visibility. Keep manual mode or save
         automatic mode. Reload open problem tabs after enabling automatic mode.
       </p>
       <p>
