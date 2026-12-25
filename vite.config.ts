@@ -4,8 +4,10 @@ export default defineConfig({
   build: {
     target: "chrome120",
     rolldownOptions: {
-      input: ["popup.html", "dashboard.html"],
+      input: ["popup.html", "dashboard.html", "src/review-worker.ts"],
       output: {
+        entryFileNames: chunk => chunk.name === "review-worker"
+          ? "review-worker.js" : "assets/[name]-[hash].js",
         // Outer workspaces may lint the built vendor code as source.
         postBanner: (chunk) =>
           chunk.isEntry

@@ -2,6 +2,10 @@
 
 A personal spaced-review queue for LeetCode, NeetCode or both. Each recorded attempt supplies new evidence about how independently you can solve that problem.
 
+## Features in the source build
+
+Compared with the 1.1.0 release archive, this source adds optional Submit prompts, scheduled reviews, local onboarding, separate Unrated backups and per-site GitHub visibility checks. See [the change summary and test plan](REVIEW_CHANGES.md) before building. The standard build writes into `dist/`.
+
 ## Install in Chrome
 
 1. Use the built `dist/` folder or extract the release ZIP and select its `dist/` folder. The folder you select must contain `manifest.json`.
@@ -41,7 +45,7 @@ These are transparent starting heuristics. A hard attempt with significant help 
 
 ## Data, privacy and recovery
 
-The popup uses [activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) to recognize the URL and title when invoked. Reviews work without persistent site access. GitHub sync starts off. The extension has local settings, scripting and alarm capabilities. It requests site access and native messaging only at connection. No telemetry or remote assets.
+The popup uses [activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) to recognize the URL and title when invoked. Reviews work without persistent site access. GitHub sync starts off. The extension has local settings, scripting and alarm capabilities. Sync requests site access and native messaging at connection. Each optional Submit prompt requests only its site's access. Daily reviews and importing a local list need no site permission. No telemetry or remote assets.
 
 ### Optional GitHub sync
 
@@ -53,9 +57,11 @@ The optional worker uses a dedicated tab to verify the paired profile and collec
 
 LeetCode-only backups retain v1 format. Libraries with NeetCode data export as v2 with site-specific keys. Both are accepted. The original LeetCode database keys stay unchanged. Backups exclude sync settings, account connections and solutions.
 
-IndexedDB is local to this extension and browser profile. Device or profile loss, storage eviction and uninstall can lose your library. **Dashboard → Backup → Export JSON** downloads all problems, schedules and observations, including notes, as unencrypted text. Keep this file private. To move computers, export on the source and restore on the destination.
+IndexedDB is local to this extension and browser profile. Device or profile loss, storage eviction and uninstall can lose your library. **Dashboard → Backup → Export JSON** downloads assessed problems, schedules and observations, including notes, as unencrypted text. Keep this file private. To move computers, export on the source and restore on the destination.
 
-**Restore from a JSON backup** validates the version, records, references, sequence and v1 scheduling results. Check the counts and choose **Replace library** to overwrite the entire current library. There is no merge or undo. Export your current library first. Restore rechecks the preview against the current problems and replaces both stores in one transaction. Errors roll back the transaction.
+**Restore from a JSON backup** validates the version, records, references, sequence and v1 scheduling results. Check the counts and choose **Replace library** to overwrite the assessed library and its history. Unrated plans are separate. There is no merge or undo. Export your current library first. Restore rechecks the preview against the current problems and replaces both stores in one transaction. Errors roll back the transaction.
+
+**Dashboard → Backup → Export unrated plans** downloads a second unencrypted file for provisional entries, including edited titles, known solve dates and chosen first-review dates. Use both exports for a move. Restore the assessed library first. Select the plans file in the same file picker, check the new and already-listed counts and choose **Add missing plans**. Cancel leaves everything untouched. Restore skips existing site/problem keys, checks again before writing, and never creates assessments. A file containing malformed entries or duplicate keys is rejected as a whole. Neither file carries daily settings, active sequences or custom display order.
 
 ## Development
 
@@ -68,7 +74,7 @@ npx playwright install chromium
 npm run check
 ```
 
-`npm run check` runs TypeScript, ESLint, Vitest, temporary Git archive tests and production-build Chromium tests. `npm run smoke` uses a disposable profile with the bundled Chromium, exercises the toolbar action against an offline LeetCode URL fixture, advances the calendar, tests export/restore and reopens the profile. A second isolated copy uses a simulated native bridge and offline site pages to test sync. The tests use no personal Chrome data or real GitHub writes.
+`npm run check` runs TypeScript, ESLint, Vitest, temporary Git archive tests and production-build Chromium tests. `npm run smoke` uses a disposable profile with the bundled Chromium, exercises the toolbar action against an offline LeetCode URL fixture, advances the calendar, tests export/restore and reopens the profile. A separate review test exercises both sites’ Submit prompts, dismissal, drag ordering, daily alarms, Skip and Resume using offline fixtures, simulated permission responses and a controlled clock. A third test uses a simulated native bridge and offline site pages to test sync. The tests use no personal Chrome data or real GitHub writes.
 
 - `src/domain` contains scheduling, calendar arithmetic, schemas and queue ordering. Changes to the algorithm require versioning so previous schedules remain interpretable.
 - `src/integration` handles the browser tab and URL normalization. `src/ui` shares one assessment form across both surfaces.

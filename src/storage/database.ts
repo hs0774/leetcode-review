@@ -161,6 +161,7 @@ export async function openLibrary(name = "revisit") {
     });
   }
   return {
+    problems: () => db.getAll("problems"),
     list,
     record,
     snooze,

@@ -11,7 +11,7 @@
     "test": "vitest run && python3 -B -m unittest discover -s helper",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "smoke": "npm run build && node checks/chromium.mjs && node checks/sync.mjs",
+    "smoke": "npm run build && node checks/chromium.mjs && node checks/reviews.mjs && node checks/sync.mjs",
     "check": "npm run typecheck && npm run lint && npm test && npm run smoke"
   },
   "dependencies": {

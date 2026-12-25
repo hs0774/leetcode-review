@@ -355,6 +355,9 @@ dialog::backdrop {
   margin: 6px 0 18px;
   font-size: 14px;
 }
+.backups .actions {
+  flex-wrap: wrap;
+}
 .backups form {
   border-top: 1px solid var(--line);
   padding-top: 24px;
@@ -814,3 +817,88 @@ site-sync .primary {
     flex-wrap: wrap;
   }
 }
+
+.review-tools, .choice-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.review-tools { margin: -10px 0 20px -10px; }
+.review-tools button { min-height: 34px; }
+.choice-row { justify-content: space-between; margin: 8px 0; }
+.choice-row [role=alert]:not(:empty) { width: 100%; }
+.choice-row button[aria-pressed=true] {
+  background: var(--green);
+  color: white;
+}
+.resume, .sequence {
+  padding: 12px 16px;
+  margin: 0 0 16px;
+  font-size: 14px;
+  background: var(--light);
+  border-radius: 12px;
+}
+.resume a { display: block; font-weight: 680; color: var(--green); overflow-wrap: anywhere; }
+.sequence { border-radius: 0; margin: 0; padding: 8px 20px; }
+.sequence button { background: white; min-height: 34px; }
+.planning p { font-size: 14px; margin: 10px 0 14px; }
+.planning label { margin: 12px 0; }
+.planning form + form, .planning .choice-row + form, .planning fieldset {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.planning .fields {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.planning input { min-width: 0; }
+.planning input[type=date] { padding: 8px; font-size: 13px; }
+.candidates {
+  max-height: 38vh;
+  overflow-y: auto;
+  margin: 8px 0 18px;
+}
+.candidate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+.candidate label { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.candidate input[type=checkbox] { accent-color: var(--green); flex: none; }
+.candidate small, .slide span {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+/* Keep three adjacent cards in reach while dragging on a desktop. */
+dialog:has(.slides) { width: min(900px, 94vw); }
+.slides {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: 5px 3px 13px;
+}
+.slide {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 14px;
+  flex: 0 0 min(265px, 92%);
+  padding: 15px;
+  scroll-snap-align: start;
+  background: var(--bg);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  cursor: grab;
+  user-select: none;
+  overflow-wrap: anywhere;
+}
+.slide:focus { outline: 2px solid var(--green); }
+.slide .outline { padding: 0 10px; min-height: 32px; font-size: 13px; }
+.planning .wide + .wide { margin-top: 8px; }

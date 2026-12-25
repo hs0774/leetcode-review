@@ -3,7 +3,7 @@ import { resolve, join } from "node:path";
 import { mkdtemp, rm, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
-import { setTimeout as wait } from "node:timers/promises";
+import { popupEvaluator, until } from "./popup.mjs";
 
 const profile = await mkdtemp(join(tmpdir(), "revisit-chromium-"));
 const dist = resolve("dist");
@@ -14,6 +14,7 @@ async function launch() {
     channel: "chromium",
     headless: true,
     args: [
+      "--host-resolver-rules=MAP * ~NOTFOUND",
       `--disable-extensions-except=${dist}`,
       `--load-extension=${dist}`,
       "--enable-unsafe-extension-debugging",
@@ -24,6 +25,7 @@ async function launch() {
   context.setDefaultTimeout(5000);
   const watch = (page) => page.on("pageerror", (err) => errors.push(err));
   context.on("page", watch);
+  await context.route(/^https?:/, (route) => route.abort());
   await context.route("https://leetcode.com/**", (route) =>
     route.fulfill({
       contentType: "text/html",
@@ -41,15 +43,6 @@ async function launch() {
   return { page, cdp, id, base: `chrome-extension://${id}/` };
 }
 
-async function until(read) {
-  for (let i = 0; i < 80; i++) {
-    const value = await read();
-    if (value) return value;
-    await wait(50);
-  }
-  throw new Error("Timed out waiting for the action popup");
-}
-
 // Chrome action popups are targets outside Playwright's tab list. Exercise
 // the built extension via the browser's action, without mocking chrome.tabs.
 async function capture({ page, cdp, id, base }) {
@@ -60,45 +53,7 @@ async function capture({ page, cdp, id, base }) {
     await cdp.send("Target.getTargets", { filter: [{ type: "tab" }] })
   ).targetInfos;
   await cdp.send("Extensions.triggerAction", { id, targetId: tab.targetId });
-  const popup = await until(async () =>
-    (await cdp.send("Target.getTargets")).targetInfos.find(
-      (t) => t.url === base + "popup.html",
-    ),
-  );
-  const { sessionId } = await cdp.send("Target.attachToTarget", {
-    targetId: popup.targetId,
-  });
-  let commandId = 0;
-  function evaluate(expression) {
-    const id = ++commandId;
-    return new Promise((resolve, reject) => {
-      const timeout = setTimeout(
-        () => reject(new Error("No response from popup")),
-        5000,
-      );
-      function receive(event) {
-        if (event.sessionId !== sessionId) return;
-        const data = JSON.parse(event.message);
-        if (data.id !== id) return;
-        clearTimeout(timeout);
-        cdp.off("Target.receivedMessageFromTarget", receive);
-        if (data.error || data.result.exceptionDetails)
-          reject(new Error(event.message));
-        else resolve(data.result.result.value);
-      }
-      cdp.on("Target.receivedMessageFromTarget", receive);
-      cdp
-        .send("Target.sendMessageToTarget", {
-          sessionId,
-          message: JSON.stringify({
-            id,
-            method: "Runtime.evaluate",
-            params: { expression, returnByValue: true },
-          }),
-        })
-        .catch(reject);
-    });
-  }
+  const evaluate = await popupEvaluator(cdp, base);
   const title = await until(() =>
     evaluate('document.querySelector("h2")?.textContent'),
   );
@@ -149,14 +104,115 @@ const shot = async (page, name) => {
     path: join(process.env.REVISIT_SCREENSHOTS, name + ".png"),
   });
 };
-async function download(page) {
+async function download(page, action = "Export JSON") {
   await button(page, "Backup").click();
   const result = page.waitForEvent("download");
-  await button(page, "Export JSON").click();
+  await button(page, action).click();
   const file = await result;
   const data = JSON.parse(await readFile(await file.path(), "utf8"));
   await button(page, "Cancel").click();
   return data;
+}
+
+async function testUnrated(page, assessed) {
+  const exportPlans = async () =>
+    (await download(page, "Export unrated plans")).plans;
+  const upload = (plans) =>
+    page.locator(".backups input[type=file]").setInputFiles({
+      name: "unrated.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ ...source, plans })),
+    });
+  const source = await download(page, "Export unrated plans");
+  assert.equal(source.format, "revisit-unrated");
+  assert.deepEqual(source.plans, []);
+  const plan = {
+    slug: "custom-problem",
+    title: "Edited title",
+    solvedOn: "2024-01-21",
+    leetcodeDifficulty: null,
+    primaryPattern: "",
+    nextReviewDate: "2025-02-01",
+  };
+  const batch = [plan, { ...plan, slug: "two-sum" }];
+  await button(page, "Backup").click();
+  await upload(batch);
+  await page.getByText(/1 new · 1 already listed/).waitFor();
+  assert.equal(await button(page, "Replace library").count(), 0);
+  await button(page, "Cancel").click();
+  assert.deepEqual(await exportPlans(), []);
+
+  await button(page, "Backup").click();
+  await upload(batch);
+  await button(page, "Add missing plans").waitFor();
+  await upload([plan, { ...plan, slug: "bad", assistance: "INDEPENDENT" }]);
+  await page.getByText(/Invalid or unsupported Unrated/).waitFor();
+  assert(await button(page, "Add missing plans").isDisabled());
+  await upload(batch);
+  await button(page, "Add missing plans").click();
+  await page.getByText("Added 1 unrated · 1 already listed").waitFor();
+  await page.reload();
+  assert.deepEqual(await exportPlans(), [plan]);
+  await button(page, "Backup").click();
+  await upload([{ ...plan, title: "Must not replace" }]);
+  await page.getByText(/0 new · 1 already listed/).waitFor();
+  assert(await button(page, "Add missing plans").isDisabled());
+  await button(page, "Cancel").click();
+  assert.deepEqual(await exportPlans(), [plan]);
+  console.log(
+    "Unrated preview, cancel, invalid file, add-only restore, reload and duplicate rejection passed",
+  );
+
+  await button(page, "Import past solves").click();
+  const links = Array.from(
+    { length: 150 },
+    (_, i) => `https://leetcode.com/problems/fixture-${i}/`,
+  );
+  links.push(
+    "https://leetcode.com/problems/fixture-1/ 2024-03-05",
+    "https://leetcode.com/problems/two-sum/",
+    "https://leetcode.com/problems/custom-problem/",
+    "https://leetcode.com/problems/invalid-date/ 2025-02-29",
+  );
+  await page.getByLabel("Problem links").fill(links.join("\n"));
+  await button(page, "Preview problems").click();
+  await page
+    .getByText(/2 already listed · 1 repeats · 1 invalid lines/)
+    .waitFor();
+  assert.equal(await page.locator(".candidate").count(), 150);
+  await button(page, "Clear selection").click();
+  assert(await button(page, "Add 0 unrated problems").isDisabled());
+  await button(page, "Select all").click();
+  await page
+    .getByLabel("First review for LeetCode Fixture 0", { exact: true })
+    .fill("2098-02-01");
+  await page.getByLabel("30+ days or undated").fill("2097-01-01");
+  await button(page, "Add 150 unrated problems").click();
+  await page.getByText("Added 150 unrated · 0 already listed").waitFor();
+  await button(page, "All").click();
+  const row = page
+    .locator(".row")
+    .filter({
+      has: page.getByRole("link", { name: "Fixture 0", exact: true }),
+    });
+  await row.getByText("Edit plan").click();
+  await page.getByLabel("Title", { exact: true }).fill("Edited fixture");
+  await page.getByLabel("First review", { exact: true }).fill("2098-04-06");
+  await button(page, "Save plan").click();
+  await page.getByText("First review updated").waitFor();
+  const stored = await exportPlans();
+  assert.equal(stored.length, 151);
+  assert.deepEqual(stored[0], plan);
+  assert.equal(stored[1].title, "Edited fixture");
+  assert.equal(stored[1].nextReviewDate, "2098-04-06");
+  assert.equal(stored[2].solvedOn, "2024-03-05");
+  assert.equal(stored[2].nextReviewDate, "2097-01-01");
+  const result = await download(page);
+  assert.deepEqual(result.problems, assessed.problems);
+  assert.deepEqual(result.observations, assessed.observations);
+  console.log(
+    "150 plans, selection, deduplication and edits without assessments passed",
+  );
 }
 
 async function testDashboard({ page, base }) {
@@ -302,7 +358,7 @@ try {
     "https://leetcode.com/*",
     "https://neetcode.io/*",
   ]);
-  assert.equal(manifest.background.service_worker, "worker.js");
+  assert.equal(manifest.background.service_worker, "background.js");
   for (const key of ["host_permissions", "content_scripts"])
     assert.equal(manifest[key], undefined);
   const session = await launch();
@@ -364,6 +420,7 @@ try {
   console.log(
     "Sync off by default, both providers, independent histories and filters passed",
   );
+  await testUnrated(page, both);
   assert.deepEqual(errors, []);
   console.log("Persistence after Chromium restart passed");
 } finally {

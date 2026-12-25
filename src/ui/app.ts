@@ -6,7 +6,11 @@ import {
   type ProblemDetails,
   type Problem,
 } from "../domain/model";
-import { queue, views, type View } from "../domain/queue";
+import { queue, views, type QueueEntry, type View } from "../domain/queue";
+import { pending } from "../domain/planning";
+import { changePlan, loadPlan, planKey } from "../storage/plan";
+import { arrange, resume, reviewOptions, sequence } from "./planner";
+import { editUnrated, importSolves } from "./import-solves";
 import { openLibrary } from "../storage/database";
 import { problemUrl } from "../integration/platforms";
 import { assessment, manual } from "./assessment";
@@ -42,6 +46,7 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
   try {
     const db = await openLibrary();
     let entries: Entry[] = await db.list();
+    let plan = await loadPlan();
     let filter = "All sites";
     let view: View = "Due today";
     let day = localDay();
@@ -85,7 +90,7 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
     }
     async function refresh() {
       try {
-        entries = await db.list();
+        [entries, plan] = await Promise.all([db.list(), loadPlan()]);
         day = localDay();
         draw();
       } catch (error) {
@@ -102,9 +107,23 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
       const previous = entries.find(
         (e) => e.problem.slug === details.slug,
       )?.problem;
+      const draft = plan.unrated.find(p => p.slug === details.slug);
       panel(
         previous ? "Record review" : "Add to review",
-        assessment(db, details, previous, saved),
+        assessment(db, draft ?? details, previous, async text => {
+          // The standard assessment is already committed. Never retry that
+          // write if cleanup fails. A tracked problem always hides its draft.
+          if (draft) {
+            try {
+              await changePlan(current => {
+                current.unrated = current.unrated.filter(p => p.slug !== draft.slug);
+              });
+            } catch {
+              text = "Assessment saved. Unrated list cleanup failed.";
+            }
+          }
+          await saved(text);
+        }),
       );
     }
     async function history(problem: Problem) {
@@ -129,7 +148,7 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
       }
     }
 
-    function row({ problem: p, latest }: Entry) {
+    function row({ problem: p, latest }: QueueEntry) {
       const due = p.nextReviewDate <= day;
       const isRecent = view === "Recent";
       return html`<li class="row">
@@ -140,15 +159,15 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
             <span
               class=${!isRecent && p.nextReviewDate < day ? "overdue" : "date"}
             >
-              ${isRecent ? "Reviewed " + dateText(latest.reviewedOn) : dueText(p.nextReviewDate, day)}
+              ${isRecent && latest ? "Reviewed " + dateText(latest.reviewedOn) : dueText(p.nextReviewDate, day)}
             </span>
             <span class="last" aria-label="Last assessment"
-              >${summary(latest)}</span
+              >${latest ? summary(latest) : "Unrated · Provisional date"}</span
             >
           </div>
         </div>
         <div class="actions">
-          <button
+          ${"lastObservationId" in p ? html`<button
             class="quiet history-button"
             aria-label=${`History for ${p.title}`}
             title="Review history"
@@ -157,13 +176,18 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
             ${icon("history", 18)}<span>History</span>
           </button>
           ${due ? html`<button class="quiet" title="Snooze until tomorrow" @click=${() => snooze(p)}>${icon("clock", 16)}Not today</button>` : nothing}
+          ` : html`<button class="quiet"
+            @click=${() => panel("Edit plan", editUnrated(p, saved))}>Edit plan</button>`}
           <button class="review" @click=${() => review(p)}>
             Record review ${icon("next", 16)}
           </button>
         </div>
       </li>`;
     }
-    function empty(entries: Entry[]) {
+    function empty(entries: QueueEntry[]) {
+      if (view === "Recent" && entries.length)
+        return html`<div class="empty"><h2>No assessments yet</h2>
+          <p>Unrated problems will appear here once you rate an attempt.</p></div>`;
       const next = queue(entries, "Upcoming", day)[0];
       if (!entries.length)
         return html`<div class="empty">
@@ -197,14 +221,24 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
       view = next;
       draw();
     }
+    async function options() {
+      try {
+        panel("Review options", await reviewOptions(plan, saved));
+      } catch (error) {
+        notify(message(error));
+      }
+    }
     function draw() {
-      const sites = new Set(entries.map((e) => siteName(e.problem.slug)));
+      const drafts = pending(plan, entries.map(e => e.problem));
+      const rows: QueueEntry[] = [...entries, ...drafts.map(problem => ({problem, latest: null}))];
+      const problems = rows.map(e => e.problem);
+      const sites = new Set(problems.map(p => siteName(p.slug)));
       if (sites.size < 2) filter = "All sites";
       const selected =
         filter === "All sites"
-          ? entries
-          : entries.filter((e) => siteName(e.problem.slug) === filter);
-      const items = queue(selected, view, day);
+          ? rows
+          : rows.filter((e) => siteName(e.problem.slug) === filter);
+      const items = queue(selected, view, day, plan.order);
       const count = queue(selected, "Due today", day).length;
       const siteFilter =
         sites.size > 1
@@ -251,8 +285,12 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
           }
         </div>
       </header>`;
+      const run = plan.session;
+      const active = detected && problems.find(p => p.slug === detected.slug);
       render(
         html`${toolbar}
+        ${popup && active && plan.daily && run && run.day === day
+          ? sequence(db, run, active, problems, saved) : nothing}
         ${
           screen ??
           html`<main class="wrap">
@@ -262,6 +300,15 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
               </h1>
               ${popup ? addButton : html`<div class="today">${icon("calendar")}${new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</div>`}
             </div>
+            ${popup ? nothing : html`<div class="review-tools">
+              <button class="quiet" @click=${options}>${icon("clock")} Review options</button>
+              <button class="quiet" @click=${() => panel("Arrange", arrange(problems, plan, day, saved))}>
+                ${icon("grid")} Review order
+              </button>
+              <button class="quiet" @click=${() => panel("Import", importSolves(db, saved))}>
+                ${icon("upload")} Import past solves
+              </button>
+            </div>${resume(plan, problems, day)}`}
             ${
               popup
                 ? siteFilter
@@ -287,6 +334,9 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
       render(nothing, dialog);
     });
     channel.onmessage = refresh;
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === "local" && changes[planKey]) void refresh();
+    });
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) void refresh();
     });
