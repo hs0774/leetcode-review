@@ -146,7 +146,7 @@ button:disabled {
 }
 .wrap {
   width: min(928px, calc(100% - 96px));
-  margin: auto;
+  margin-inline: auto;
 }
 header {
   border-bottom: 1px solid var(--line);
@@ -168,6 +168,38 @@ header .wrap {
   gap: 10px;
   font-size: 23px;
   font-weight: 770;
+}
+.dashboard #app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+.product-credit {
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
+  padding-bottom: 22px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.product-credit a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 24px;
+  border-radius: 4px;
+}
+.product-credit strong {
+  color: var(--green);
+  font-weight: 660;
+}
+.product-credit a:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.popup .product-credit {
+  padding-bottom: 10px;
+  font-size: 12px;
 }
 .actions {
   display: flex;
@@ -713,10 +745,10 @@ details[open] summary svg {
   font-size: 16px;
 }
 .popup .panel {
-  padding: 13px 20px 20px;
+  padding: 10px 20px;
 }
 .popup fieldset {
-  margin-top: 18px;
+  margin-top: 14px;
 }
 .popup .panel-head {
   margin-bottom: 4px;

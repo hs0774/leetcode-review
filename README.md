@@ -80,3 +80,7 @@ npm run check
 - `src/integration` handles the browser tab and URL normalization. `src/ui` shares one assessment form across both surfaces.
 - `src/storage` appends a unique observation and updates its problem in the same transaction. The last observation ID guards competing saves. A new attempt uses a fresh ID. UTC timestamps preserve instants and local date strings preserve study days.
 - `public/THIRD-PARTY.txt` contains notices for the bundled dependencies and font.
+
+---
+
+Revisit is made by [Ordinary Infinity](https://www.ordinaryinfinity.com/).

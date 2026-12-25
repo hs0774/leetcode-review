@@ -325,7 +325,18 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
                 : empty(selected)
             }
           </main>`
-        }`,
+        }
+        <footer class="product-credit">
+          <a
+            href="https://www.ordinaryinfinity.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-description="Opens in a new tab"
+          >
+            <img src="ordinary-infinity.svg" width="24" height="16" alt="" />
+            <span>By <strong>Ordinary Infinity</strong></span>
+          </a>
+        </footer>`,
         app,
       );
     }

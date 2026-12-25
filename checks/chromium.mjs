@@ -58,6 +58,10 @@ async function capture({ page, cdp, id, base }) {
     evaluate('document.querySelector("h2")?.textContent'),
   );
   assert.equal(title, "Two Sum");
+  assert.equal(
+    await evaluate('document.querySelector("footer a")?.href'),
+    "https://www.ordinaryinfinity.com/",
+  );
   assert(
     await evaluate('document.querySelector("button[type=submit]").disabled'),
   );
@@ -215,9 +219,30 @@ async function testUnrated(page, assessed) {
   );
 }
 
+async function checkCredit(page) {
+  const link = page.getByRole("contentinfo").getByRole("link", {
+    name: "By Ordinary Infinity",
+    exact: true,
+  });
+  await link.waitFor();
+  assert.equal(
+    await link.getAttribute("href"),
+    "https://www.ordinaryinfinity.com/",
+  );
+  assert.equal(await link.getAttribute("target"), "_blank");
+  assert.equal(await link.getAttribute("rel"), "noopener noreferrer");
+  const mark = link.locator("img");
+  assert.equal(await mark.getAttribute("src"), "ordinary-infinity.svg");
+  await mark.evaluate((img) => img.decode());
+  assert(
+    await link.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight),
+  );
+}
+
 async function testDashboard({ page, base }) {
   await page.goto(base + "dashboard.html");
   await page.getByText("All caught up").waitFor();
+  await checkCredit(page);
   await button(page, "Add problem").click();
   await page
     .getByLabel("LeetCode or NeetCode problem URL")
@@ -263,6 +288,7 @@ async function testDashboard({ page, base }) {
   const popup = await context.newPage();
   await popup.setViewportSize({ width: 398, height: 600 });
   await popup.goto(base + "popup.html");
+  await checkCredit(popup);
   await button(popup, "Add problem").click();
   const input = popup.getByLabel("LeetCode or NeetCode problem URL");
   await input.fill("https://example.org/problems/test/");
@@ -274,6 +300,11 @@ async function testDashboard({ page, base }) {
   await button(popup, "Continue").click();
   await popup.getByText("Brutal", { exact: true }).click();
   await popup.getByText("Needed solution", { exact: true }).click();
+  await popup.evaluate(() => document.fonts.ready);
+  await checkCredit(popup);
+  assert(
+    await popup.evaluate(() => document.documentElement.scrollHeight <= innerHeight),
+  );
   await shot(popup, "popup");
   await popup.locator("summary").click();
   await popup.getByLabel("Primary pattern").fill("Sliding Window");
