@@ -33,9 +33,9 @@ To update, rebuild in the same location and click **Reload** on the extensions p
 
 ### Video help
 
-- On a problem page, click the Revisit pin and choose **Watch solution**. The same link appears in the dashboard. It opens the matching YouTube video in a new tab and leaves the problem open. Chrome may close the popup and discard unsaved choices. Reopen it when ready to record the attempt.
+- On a problem page, click the Revisit pin and choose **Stuck?**. The same link appears in the dashboard. A play icon means the link opens a matching YouTube video in a new tab and leaves the problem open. Chrome may close the popup and discard unsaved choices. Reopen it when ready to record the attempt.
 - The bundled [NeetCode index](https://github.com/neetcode-gh/leetcode/blob/main/.problemSiteData.json) supplies 450 problem-to-video pairs, including the NeetCode 150. Revisit matches public URL slugs and recognizes 52 alternate NeetCode slugs. Links can change or become unavailable. See [third-party notices](public/THIRD-PARTY.txt).
-- If no video matches, **Find a video** searches YouTube for the site, public problem slug and “solution”. Revisit contacts YouTube only when you follow a link. It never includes your edited title, code, notes or ratings in the link.
+- If no video matches, an arrow beside **Stuck?** indicates a YouTube search for the site, public problem slug and “solution”. Hover over the link to see which action it opens. Revisit contacts YouTube only when you follow a link. It never includes your edited title, code, notes or ratings in the link.
 - On the dashboard, click the chain icon beside either action to paste a YouTube video link and choose **Save video**. **Use default** clears that choice. Only the video ID is stored for that problem and site in this browser profile. Tracking parameters, playlists and start times are dropped. These preferences stay out of both backup files and GitHub sync.
 - Watching or changing a video leaves your assessment, schedule and sequence position alone. When recording a review, choose the help level that reflects your attempt.
 

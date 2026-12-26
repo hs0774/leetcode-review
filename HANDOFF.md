@@ -1,23 +1,23 @@
 # Handoff
 
 **Active:** none
-**Last updated:** 2026-12-25 19:43 EST by Codex
+**Last updated:** 2026-12-25 20:16 EST by Codex
 
 ## State
 
-- The installed build was last reported at `d94e905`, with review options, onboarding, GitHub visibility controls and the Ordinary Infinity credit. The manifest is still 1.1.0.
-- `48b22e6` adds the topic picker, independent review hints (both off by default) and label editing. The following commit adds one-click problem video help. The installed build and release archive are unchanged.
-- The link resolves locally by site and slug. The bundled NeetCode index and 52 aliases only inform links. A saved video ID is a profile-local preference and stays out of review and Unrated backups. Instructor preferences are in [future plans](docs/FUTURE_PLANS.md).
+- The popup and dashboard use **Stuck?** for both direct videos and searches. The icon, tooltip and accessible description distinguish the actions. The installed build matches the tested source.
+- Updated the existing unpacked build in place after exporting both backups. Chrome confirmed the reload. The manifest and permissions are unchanged at version 1.1.0. The release archive is unchanged.
+- Video links resolve locally using the NeetCode index and aliases. The play icon opens a direct video and the arrow opens a search. Saved video IDs are profile preferences outside backups. See [future plans](docs/FUTURE_PLANS.md) for instructor preferences.
 
 ## Verified
 
-- In a separate copy on Node 22.23.2, `npm run check` passed typecheck, lint, 76 TypeScript tests, 16 Python tests, production build, offline Chromium smoke and mocked sync.
-- Tested the toolbar click and fallback against intercepted YouTube requests, local overrides, stale edits, reset, unchanged history, schedule and sequence. Inspected both surfaces. A two-line title, video action, Save and footer fit the 398 × 600 popup.
+- Isolated Node 22.23.2 `npm run check` passed typecheck, lint, 76 TypeScript tests, 16 Python tests, production build, offline Chromium smoke and mocked sync. Inspected the popup at 398 × 600.
+- An additional disposable old-to-new upgrade preserved the extension ID, synthetic reviews, schedules, Unrated plans and disconnected sync. Confirmed the live extension retained its ID, both connections stayed disconnected, and the history and plan counts matched the exports. The All view shows Stuck?.
 
 ## Next step
 
-Back up reviews and Unrated plans before any authorized installation update. Use [the checklist](REVIEW_CHANGES.md) for live YouTube availability, site controls and Chrome permission prompts in a disposable profile when authorized. Live GitHub sync remains untested. Choose a new version before packaging.
+The user can try the link in the popup or dashboard. Live YouTube playback and real site submission controls remain untested. Use [the checklist](REVIEW_CHANGES.md) in a disposable profile for further checks. Choose a new version before packaging.
 
 ## Boundaries
 
-Use a disposable copy for checks because `dist/` may be in active use. Preserve local data, append-only history and disconnected sync. Do not publish or reload without approval.
+Use a disposable copy for builds and tests because `dist/` is live. Back up both libraries before authorized updates. Keep data private and sync disconnected. Do not publish or reload without approval.

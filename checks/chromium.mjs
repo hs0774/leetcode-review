@@ -59,6 +59,10 @@ async function capture({ page, cdp, id, base }) {
   );
   assert.equal(title, "Two Sum");
   assert.equal(
+    await evaluate('document.querySelector(".assessment .video-help")?.innerText.trim()'),
+    "Stuck?",
+  );
+  assert.equal(
     await evaluate('document.querySelector(".assessment .video-help")?.href'),
     "https://www.youtube.com/watch?v=KLlXCFG5TnA",
   );

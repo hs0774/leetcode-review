@@ -17,8 +17,8 @@ export function videoHelp(slug: string, plan: Plan) {
     target="_blank"
     rel="noopener noreferrer"
     title=${description[kind]}
-    >${icon(kind === "search" ? "arrow" : "play", 14)}
-    ${kind === "search" ? "Find a video" : "Watch solution"}</a
+    aria-description=${description[kind]}
+    >${icon(kind === "search" ? "arrow" : "play", 14)} Stuck?</a
   >`;
 }
 

@@ -351,10 +351,12 @@ try {
   const twoSum = video("Two Sum");
   const firstPlan = await plan();
   assert.deepEqual(videoRequests, []);
-  assert.equal((await twoSum.innerText()).trim(), "Watch solution");
+  assert.equal((await twoSum.innerText()).trim(), "Stuck?");
+  assert.match(await twoSum.getAttribute("aria-description"), /Watch NeetCode/);
   assert.equal(await twoSum.getAttribute("href"), twoSumVideo);
   assert.equal(await twoSum.getAttribute("rel"), "noopener noreferrer");
-  assert.equal((await video("Zigzag").innerText()).trim(), "Find a video");
+  assert.equal((await video("Zigzag").innerText()).trim(), "Stuck?");
+  assert.match(await video("Zigzag").getAttribute("aria-description"), /Search YouTube/);
   const search = youtube + "results?search_query=LeetCode+zigzag+solution";
   const searchTab = context.waitForEvent("page");
   await video("Zigzag").click();
