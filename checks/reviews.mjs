@@ -72,8 +72,15 @@ try {
   context.setDefaultTimeout(6000);
   const errors = [];
   context.on("weberror", (error) => errors.push(error.error().message));
+  const videoRequests = [];
+  const youtube = "https://www.youtube.com/";
+  const twoSumVideo = youtube + "watch?v=KLlXCFG5TnA";
   await context.route(/^https?:/, (route) => {
     const url = route.request().url();
+    if (url.startsWith(youtube)) {
+      videoRequests.push(url);
+      return route.fulfill({contentType: "text/html", body: "Offline video fixture"});
+    }
     if (!url.startsWith(lc) && !url.startsWith(nc)) return route.abort();
     return route.fulfill({
       contentType: "text/html",
@@ -340,6 +347,64 @@ try {
   console.log(
     "Independent review hints, cold defaults, saved preferences and topic plus site filters passed",
   );
+  const video = (name) => dashboard.locator(".row").filter({ hasText: name }).locator(".video-help");
+  const twoSum = video("Two Sum");
+  const firstPlan = await plan();
+  assert.deepEqual(videoRequests, []);
+  assert.equal((await twoSum.innerText()).trim(), "Watch solution");
+  assert.equal(await twoSum.getAttribute("href"), twoSumVideo);
+  assert.equal(await twoSum.getAttribute("rel"), "noopener noreferrer");
+  assert.equal((await video("Zigzag").innerText()).trim(), "Find a video");
+  const search = youtube + "results?search_query=LeetCode+zigzag+solution";
+  const searchTab = context.waitForEvent("page");
+  await video("Zigzag").click();
+  const results = await searchTab;
+  await results.waitForURL(search);
+  assert.deepEqual(videoRequests, [search]);
+  await results.close();
+  await dashboard.bringToFront();
+  assert.deepEqual(await plan(), firstPlan);
+
+  const editVideo = async (page) => {
+    await button(page, "Set video for Two Sum").click();
+    const input = page.getByLabel("YouTube video URL");
+    await input.waitFor();
+    return input;
+  };
+  const other = await context.newPage();
+  await other.goto(base + "dashboard.html");
+  const stale = await editVideo(other);
+  await dashboard.bringToFront();
+  const field = await editVideo(dashboard);
+  await field.fill("https://youtube.com.example.com/watch?v=g_12345-ABC");
+  await button(dashboard, "Save video").click();
+  await dashboard.getByText(/Use an HTTPS YouTube/).waitFor();
+  assert.deepEqual(await plan(), firstPlan);
+  await field.fill("https://youtu.be/g_12345-ABC?si=tracking");
+  assert.equal(await dashboard.getByText(/Use an HTTPS YouTube/).count(), 0);
+  await shot("video-help");
+  await button(dashboard, "Save video").click();
+  await dashboard.getByText("Video saved").waitFor();
+  await stale.fill("https://youtu.be/KLlXCFG5TnA");
+  await button(other, "Save video").click();
+  await other.getByText(/Video changed/).waitFor();
+  await other.close();
+  await dashboard.reload();
+  const customUrl = youtube + "watch?v=g_12345-ABC";
+  assert.equal(await twoSum.getAttribute("href"), customUrl);
+  assert.deepEqual(await plan(), { ...firstPlan, videoIds: { "two-sum": "g_12345-ABC" } });
+  await dashboard.locator(".row").filter({ hasText: "Two Sum" }).getByText("Record review").click();
+  assert.equal(await dashboard.locator(".assessment .video-help").getAttribute("href"), customUrl);
+  await button(dashboard, "Close").click();
+  assert.equal(await (await editVideo(dashboard)).inputValue(), customUrl);
+  await button(dashboard, "Use default").click();
+  await dashboard.getByText("Default video option restored").waitFor();
+  assert.equal(await twoSum.getAttribute("href"), twoSumVideo);
+  assert.deepEqual(await plan(), firstPlan);
+  assert.deepEqual(await history(), before);
+  assert.deepEqual(videoRequests, [search]);
+  console.log("Video fallback, validation, local override, stale edit and reset passed");
+
   const second = await context.newPage();
   await second.goto(base + "dashboard.html");
   await button(second, "Review order").click();
@@ -374,7 +439,7 @@ try {
   await dashboard.locator(".row").first().waitFor();
   assert.equal(
     (
-      await dashboard.locator(".row").first().getByRole("link").innerText()
+      await dashboard.locator(".row").first().locator(".title-link").innerText()
     ).trim(),
     "Two Sum",
   );
@@ -430,6 +495,20 @@ try {
     await evaluate('document.querySelector(".sequence button").click()');
   };
   let evaluate = await pinned();
+  const inProgress = await plan();
+  const watchTab = context.waitForEvent("page");
+  await evaluate('setTimeout(() => document.querySelector(".assessment .video-help").click(), 25); true');
+  const watch = await watchTab;
+  await watch.waitForURL(twoSumVideo);
+  assert.equal(context.pages().length, 3);
+  assert.equal(task.url(), lc + "two-sum/");
+  assert.deepEqual(videoRequests, [search, twoSumVideo]);
+  assert.deepEqual(await plan(), inProgress);
+  assert.deepEqual(await history(), before);
+  await watch.close();
+  await closed();
+  console.log("Toolbar video click opened one tab without changing the problem, session or reviews");
+  evaluate = await pinned();
   assert.equal(
     await evaluate(
       'document.querySelector(".assessment .topic-hint").textContent',
@@ -452,6 +531,10 @@ try {
   assert.deepEqual((await plan()).unrated, initial);
 
   evaluate = await pinned();
+  assert.equal(
+    await evaluate('document.querySelector(".assessment .video-help")?.href'),
+    youtube + "watch?v=XIdigk956u0",
+  );
   assert.equal(
     await evaluate(
       'document.querySelector(".assessment .topic-hint").textContent',

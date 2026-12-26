@@ -16,6 +16,7 @@ import { editUnrated, importSolves } from "./import-solves";
 import { openLibrary } from "../storage/database";
 import { problemUrl } from "../integration/platforms";
 import { assessment, manual } from "./assessment";
+import { videoEditor, videoHelp } from "./video";
 import { backupPanel } from "./backup";
 import { syncPanel } from "./sync";
 import { historyPanel } from "./history";
@@ -176,6 +177,12 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
             <span class="last" aria-label="Last assessment"
               >${latest ? (isRecent ? summary(latest) : labels[latest.assistance]) : "Unrated · Provisional date"}</span
             >
+            <span class="video-tools">
+              ${videoHelp(p.slug, plan)}
+              ${popup ? nothing : html`<button class="quiet set-video"
+                aria-label=${"Set video for " + p.title} title="Choose a YouTube video"
+                @click=${() => panel("Choose a video", videoEditor(p, plan, saved))}>${icon("link", 14)}</button>`}
+            </span>
           </div>
         </div>
         <div class="actions">

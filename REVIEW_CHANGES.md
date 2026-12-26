@@ -34,6 +34,10 @@ Run `npm run check` in a disposable copy. The review browser test in [checks/rev
 
 The test checks the scheduled Chrome alarm time and triggers its handler with a controlled clock. Permission responses are simulated and the test extension has pre-granted site access. Real site controls, Chrome permission dialogs and sleep or wake behavior still need manual verification. Repository checks use mock targets. The checklist below includes manual cases beyond the automated suite.
 
+## Video checks
+
+On a known LeetCode problem and a NeetCode alias, check the toolbar link target and the dashboard link. For an unknown problem, check that search uses only the site and public slug. Verify no YouTube request before a click, one new tab after a click, and unchanged review history, dates and sequence. In the dashboard, try an invalid host, a valid share link, a stale edit in a second window, a reload and **Use default**. Offline tests intercept YouTube and verify the destinations. Actual playback and availability need a live browser check.
+
 ## Topic and difficulty checks
 
 Use a disposable profile with two sites, a mix of assessed and Unrated problems, and a problem outside the local catalog. Check all four combinations in Review display, including the toolbar popup and a second dashboard with an unfinished assessment. Check the Topics dialog at a narrow width, site and topic filters together, and clearing the filter. Confirm a topic filter leaves the automatic sequence alone. Use the pencil to change labels on both kinds of records. Export each library and verify label changes leave observations, dates and schedules untouched. Verify stale edits are rejected.

@@ -4,7 +4,7 @@ A personal spaced-review queue for LeetCode, NeetCode or both. Each recorded att
 
 ## Features in the source build
 
-Compared with the 1.1.0 release archive, this source adds optional Submit prompts, scheduled reviews, local onboarding, separate Unrated backups and per-site GitHub visibility checks. See [the change summary and test plan](REVIEW_CHANGES.md) before building. The standard build writes into `dist/`.
+Compared with the 1.1.0 release archive, this source adds optional Submit prompts, scheduled reviews, local onboarding, separate Unrated backups, topic filters, review hints, direct video links and per-site GitHub visibility checks. See [the change summary and test plan](REVIEW_CHANGES.md) before building. The standard build writes into `dist/`.
 
 ## Install in Chrome
 
@@ -30,6 +30,14 @@ To update, rebuild in the same location and click **Reload** on the extensions p
 - Use the **pencil** beside a problem title to edit its primary pattern and site difficulty without recording a review. This also works on Unrated plans. Saved patterns take priority and custom patterns can form their own groups. Clearing a field falls back to a local suggestion when available. The two sites have separate records.
 - The 18 standard topics follow the [NeetCode 150 categories](https://neetcode.io/practice/practice/neetcode150). Suggestions use a bundled list of common URL slugs and may differ from current site labels. Unrecognized links without saved labels show **Unclassified** and **Difficulty unknown**. Revisit does not read your account to fill these in.
 - Review and Unrated exports include the labels you saved. Display switches stay local. To bring in old solves, use **Import past solves** with a local list or a Revisit archive README. GitHub sync archives code separately.
+
+### Video help
+
+- On a problem page, click the Revisit pin and choose **Watch solution**. The same link appears in the dashboard. It opens the matching YouTube video in a new tab and leaves the problem open. Chrome may close the popup and discard unsaved choices. Reopen it when ready to record the attempt.
+- The bundled [NeetCode index](https://github.com/neetcode-gh/leetcode/blob/main/.problemSiteData.json) supplies 450 problem-to-video pairs, including the NeetCode 150. Revisit matches public URL slugs and recognizes 52 alternate NeetCode slugs. Links can change or become unavailable. See [third-party notices](public/THIRD-PARTY.txt).
+- If no video matches, **Find a video** searches YouTube for the site, public problem slug and “solution”. Revisit contacts YouTube only when you follow a link. It never includes your edited title, code, notes or ratings in the link.
+- On the dashboard, click the chain icon beside either action to paste a YouTube video link and choose **Save video**. **Use default** clears that choice. Only the video ID is stored for that problem and site in this browser profile. Tracking parameters, playlists and start times are dropped. These preferences stay out of both backup files and GitHub sync.
+- Watching or changing a video leaves your assessment, schedule and sequence position alone. When recording a review, choose the help level that reflects your attempt.
 
 ## Scheduling v1
 

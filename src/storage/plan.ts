@@ -25,6 +25,25 @@ export function changePlan<T>(edit: (plan: Plan) => T | Promise<T>) {
   });
 }
 
+export function savedVideoId(plan: Plan, slug: string) {
+  const ids = plan.videoIds;
+  return ids && Object.hasOwn(ids, slug) ? ids[slug] : undefined;
+}
+
+export function setVideoId(slug: string, expected: string | undefined, id?: string) {
+  return changePlan(plan => {
+    if (savedVideoId(plan, slug) !== expected)
+      throw new Error("Video changed. Reopen the video editor.");
+    if (id) {
+      plan.videoIds ??= {};
+      plan.videoIds[slug] = id;
+    } else if (plan.videoIds) {
+      delete plan.videoIds[slug];
+      if (!Object.keys(plan.videoIds).length) delete plan.videoIds;
+    }
+  });
+}
+
 export async function planItems(db: Library, plan: Plan) {
   const problems = await db.problems();
   return [...problems, ...pending(plan, problems)];

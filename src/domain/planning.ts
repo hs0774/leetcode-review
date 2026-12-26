@@ -11,6 +11,7 @@ export type Session = { day: string; slugs: string[]; index: number };
 export type Plan = {
   showTopic?: boolean;
   showDifficulty?: boolean;
+  videoIds?: Record<string, string>;
   daily?: Daily;
   session?: Session;
   lastOpened?: string;

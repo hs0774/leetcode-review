@@ -969,7 +969,24 @@ dialog:has(.hint-settings) { width: min(560px, 94vw); }
 .level-hint[data-level="Easy"] { color: #1c664e; }
 .level-hint[data-level="Medium"] { color: #90540f; }
 .level-hint[data-level="Hard"] { color: var(--red); }
-.row .edit-labels {
+.video-tools, .video-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.video-help {
+  font-size: 12px;
+  font-weight: 680;
+  line-height: 1.45;
+  color: var(--green);
+  white-space: nowrap;
+}
+.video-help:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.review-labels .video-help { margin-left: auto; }
+.row .set-video, .row .edit-labels {
   padding: 0;
   min-height: 26px;
   width: 26px;

@@ -71,6 +71,7 @@ afterEach(() => {
 
 it("round-trips site-specific plans and edited dates without exporting settings or inventing evidence", async () => {
   plan.unrated = [item, other];
+  plan.videoIds = { [item.slug]: "g_12345-ABC" };
   const saved = JSON.parse(JSON.stringify(await exportPlans(db)));
   expect(saved).toEqual({
     ...file([item, other]),

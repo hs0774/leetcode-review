@@ -16,6 +16,7 @@ import type { Library } from "../storage/database";
 import { withCurrentDraft } from "../storage/plan";
 import type { Plan } from "../domain/planning";
 import { hints, labelFields, readLabels } from "./topics";
+import { videoHelp } from "./video";
 
 export function manual(open: (details: ProblemDetails) => void) {
   function submit(e: SubmitEvent) {
@@ -123,7 +124,7 @@ export function assessment(
 
   return html`<form class="assessment" @change=${preview} @submit=${save}>
     <div class="review-labels"><span class="site">${siteName(current.slug)}</span>
-      ${hints(current, plan)}</div>
+      ${hints(current, plan)} ${videoHelp(current.slug, plan)}</div>
     <h2>${current.title}</h2>
     ${previous?.lastReviewedOn === localDay() ? html`<p class="same-day">Already rated today. Saving adds another attempt.</p>` : nothing}
     ${options("userDifficulty", "How difficult was this?", difficulties)}

@@ -59,6 +59,10 @@ async function capture({ page, cdp, id, base }) {
   );
   assert.equal(title, "Two Sum");
   assert.equal(
+    await evaluate('document.querySelector(".assessment .video-help")?.href'),
+    "https://www.youtube.com/watch?v=KLlXCFG5TnA",
+  );
+  assert.equal(
     await evaluate('document.querySelector("footer a")?.href'),
     "https://www.ordinaryinfinity.com/",
   );
@@ -442,7 +446,7 @@ try {
     assert.equal(await page.locator(".row").count(), 1);
     assert.equal(await page.locator(".row .site").innerText(), site);
     assert.equal(
-      await page.locator(".row a").getAttribute("href"),
+      await page.locator(".row .title-link").getAttribute("href"),
       site === "NeetCode"
         ? "https://neetcode.io/problems/two-sum"
         : "https://leetcode.com/problems/two-sum/",
