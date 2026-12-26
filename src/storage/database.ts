@@ -3,6 +3,9 @@ import { localDay, plusDays } from "../domain/dates";
 import {
   assessmentSchema,
   detailsSchema,
+  labelSchema,
+  sameLabels,
+  type ProblemLabels,
   type Assessment,
   type Problem,
   type ProblemDetails,
@@ -56,6 +59,7 @@ export async function openLibrary(name = "revisit") {
     rating: Assessment,
     expectedId: string | undefined,
     now = new Date(),
+    expectedLabels?: ProblemLabels,
   ) {
     const details = detailsSchema.parse(input);
     const assessment = assessmentSchema.parse(rating);
@@ -66,6 +70,8 @@ export async function openLibrary(name = "revisit") {
         throw new Error(
           "This history changed. Reopen the assessment to review the latest entry.",
         );
+      if (previous && expectedLabels && !sameLabels(previous, expectedLabels))
+        throw new Error("Problem labels changed. Reopen the assessment.");
       const today = localDay(now);
       const next = schedule(previous, assessment, today);
       const event: ReviewObservation = {
@@ -93,6 +99,19 @@ export async function openLibrary(name = "revisit") {
       await tx.objectStore("observations").add(event);
       await problems.put(problem);
       return problem;
+    });
+  }
+
+  async function editLabels(expected: Problem, input: ProblemLabels) {
+    const labels = labelSchema.parse(input);
+    await write(async tx => {
+      const store = tx.objectStore("problems");
+      const current = await store.get(expected.slug);
+      if (!current || current.lastObservationId !== expected.lastObservationId ||
+          !sameLabels(current, expected))
+        throw new Error("Problem changed. Reopen the label editor.");
+      // Keep the live schedule, including any concurrent snooze.
+      await store.put({ ...current, ...labels });
     });
   }
 
@@ -164,6 +183,7 @@ export async function openLibrary(name = "revisit") {
     problems: () => db.getAll("problems"),
     list,
     record,
+    editLabels,
     snooze,
     history,
     backup,

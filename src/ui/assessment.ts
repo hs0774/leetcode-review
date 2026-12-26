@@ -4,7 +4,6 @@ import {
   siteName,
   assistance,
   difficulties,
-  levels,
   assessmentSchema,
   detailsSchema,
   type ProblemDetails,
@@ -14,6 +13,9 @@ import { schedule } from "../domain/scheduler";
 import { identify } from "../integration/platforms";
 import { dateText, icon, labels, message } from "./shared";
 import type { Library } from "../storage/database";
+import { withCurrentDraft } from "../storage/plan";
+import type { Plan } from "../domain/planning";
+import { hints, labelFields, readLabels } from "./topics";
 
 export function manual(open: (details: ProblemDetails) => void) {
   function submit(e: SubmitEvent) {
@@ -71,6 +73,7 @@ export function assessment(
   details: ProblemDetails,
   previous: Problem | undefined,
   done: (text: string) => void,
+  plan: Plan,
 ) {
   const current = previous ?? details;
   function preview(e: Event) {
@@ -101,19 +104,16 @@ export function assessment(
       const problem = detailsSchema.parse({
         slug: current.slug,
         title: String(fields.get("title")).trim() || current.title,
-        leetcodeDifficulty: fields.get("level") || null,
-        primaryPattern: String(fields.get("pattern")).trim(),
+        ...readLabels(fields),
       });
       const rating = assessmentSchema.parse({
         userDifficulty: fields.get("userDifficulty"),
         assistance: fields.get("assistance"),
         note: String(fields.get("note")).trim(),
       });
-      const saved = await db.record(
-        problem,
-        rating,
-        previous?.lastObservationId,
-      );
+      const saved = previous
+        ? await db.record(problem, rating, previous.lastObservationId, new Date(), previous)
+        : await withCurrentDraft(current, () => db.record(problem, rating, undefined));
       done(`Saved · Next review ${dateText(saved.nextReviewDate)}`);
     } catch (error) {
       form.querySelector("[role=alert]")!.textContent = message(error);
@@ -122,7 +122,8 @@ export function assessment(
   }
 
   return html`<form class="assessment" @change=${preview} @submit=${save}>
-    <div class="site">${siteName(current.slug)}</div>
+    <div class="review-labels"><span class="site">${siteName(current.slug)}</span>
+      ${hints(current, plan)}</div>
     <h2>${current.title}</h2>
     ${previous?.lastReviewedOn === localDay() ? html`<p class="same-day">Already rated today. Saving adds another attempt.</p>` : nothing}
     ${options("userDifficulty", "How difficult was this?", difficulties)}
@@ -130,13 +131,7 @@ export function assessment(
     <details>
       <summary>Pattern, note &amp; problem details ${icon("down")}</summary>
       <div class="extras">
-        <label
-          >Primary pattern<input
-            name="pattern"
-            value=${current.primaryPattern}
-            maxlength="80"
-            placeholder="e.g. Sliding Window"
-        /></label>
+        ${labelFields(current, plan)}
         <label
           >Note for this attempt<textarea
             name="note"
@@ -145,12 +140,6 @@ export function assessment(
             placeholder="What helped it click?"
           ></textarea>
         </label>
-        <label
-          >${siteName(current.slug)} difficulty<select name="level">
-            <option value="">Unknown</option>
-            ${levels.map((level) => html`<option value=${level} ?selected=${level === current.leetcodeDifficulty}>${level}</option>`)}
-          </select></label
-        >
         <label
           >Problem title<input
             name="title"

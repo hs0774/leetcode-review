@@ -38,6 +38,13 @@ export const detailsSchema = z.strictObject({
   leetcodeDifficulty: z.enum(levels).nullable(),
   primaryPattern: z.string().max(80),
 });
+export const labelSchema = detailsSchema.pick({
+  primaryPattern: true, leetcodeDifficulty: true,
+});
+export type ProblemLabels = z.infer<typeof labelSchema>;
+export function sameLabels(a: ProblemLabels, b: ProblemLabels) {
+  return a.primaryPattern === b.primaryPattern && a.leetcodeDifficulty === b.leetcodeDifficulty;
+}
 export const assessmentSchema = z.strictObject({
   userDifficulty: z.enum(difficulties),
   assistance: z.enum(assistance),

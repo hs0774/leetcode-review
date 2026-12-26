@@ -4,7 +4,7 @@ import type { Plan, Unrated } from "../src/domain/planning";
 import { identify } from "../src/integration/platforms";
 import { validateBackup } from "../src/storage/backup";
 import { openLibrary, type Library } from "../src/storage/database";
-import { addUnrated, planKey } from "../src/storage/plan";
+import { addUnrated, editDraftLabels, planKey, withCurrentDraft } from "../src/storage/plan";
 import { exportPlans, previewPlans } from "../src/storage/plan-backup";
 
 const first = identify("https://leetcode.com/problems/two-sum/")!;
@@ -139,6 +139,25 @@ it("rejects malformed, mixed, duplicate and unsupported files before any write",
     await expect(previewPlans(db, invalid)).rejects.toThrow();
   expect(write).not.toHaveBeenCalled();
   expect(await db.problems()).toEqual([]);
+});
+
+it("keeps labels on the right site and protects concurrent first ratings", async () => {
+  const labels = { primaryPattern: "Greedy", leetcodeDifficulty: "Hard" } as const;
+  plan.unrated = [item, other];
+  plan.showTopic = true;
+  plan.showDifficulty = false;
+  await editDraftLabels(db, item, labels);
+  const saved = { ...item, ...labels };
+  expect(await exportPlans(db)).toMatchObject({plans: [saved, other]});
+  expect((await db.backup()).observations).toEqual([]);
+  await expect(editDraftLabels(db, item, labels)).rejects.toThrow(/changed/);
+  const record = vi.fn(async () => db.record(first, rating, undefined));
+  await expect(withCurrentDraft(item, record)).rejects.toThrow(/changed/);
+  expect(record).not.toHaveBeenCalled();
+  await withCurrentDraft(saved, () => db.record({...first, ...labels}, rating, undefined));
+  await expect(editDraftLabels(db, saved, labels)).rejects.toThrow(/changed/);
+  expect((await db.backup()).observations).toHaveLength(1);
+  expect((await exportPlans(db)).plans).toEqual([other]);
 });
 
 it("reports storage failures without a partial import", async () => {

@@ -19,9 +19,17 @@ To update, rebuild in the same location and click **Reload** on the extensions p
 
 - Click a problem title to open it on its original site. Record the result through the pin or **Record review**. You can enter a difficult attempt even if you needed the solution.
 - **Add problem** accepts HTTPS links under `leetcode.com/problems/<slug>/` and `neetcode.io/problems/<slug>` or their www equivalents. Subpages share a history within a site. The same problem on both sites gets two separate histories, schedules and source links. When both are present the site filter applies to the queue and due count. You can correct the suggested title in the optional details.
-- Your own difficulty and assistance determine scheduling. Official difficulty and primary pattern are optional problem metadata. A short note belongs to the current attempt. History shows these details. The queue hides patterns and notes so you can try to recognize the technique yourself.
+- Your own difficulty and assistance determine scheduling. A short note belongs to the current attempt. History shows your ratings and notes. By default the review queue hides the topic and problem difficulty.
 - **Due today** includes overdue problems, oldest first. **Not today** moves a due problem to tomorrow on the local calendar. It writes only the current due date. It creates no observation and leaves the interval, last assessment and streak intact. History retains the date originally scheduled.
 - **Upcoming** sorts by due date. **Recent** shows each problem once, ordered by its latest observation. **All** sorts titles alphabetically. The history icon opens every attempt, latest first.
+
+### Topics and review hints
+
+- **Dashboard → Topics** shows due and total counts for the selected site or both sites. Choose a topic to narrow the current dashboard view. Use **All** to see all problems in that topic. Clear the filter with the × beside its name. Reopening the dashboard starts with all topics. The filter leaves daily openings, saved order, dates and intervals alone.
+- **Review options → Review display** has two independent switches, **Show topic** and **Show problem difficulty**. Both start off. Changes apply immediately in Revisit, including the assessment popup and review order cards. The switches have no effect on the original problem website. Personal difficulty stays in History and Recent.
+- Use the **pencil** beside a problem title to edit its primary pattern and site difficulty without recording a review. This also works on Unrated plans. Saved patterns take priority and custom patterns can form their own groups. Clearing a field falls back to a local suggestion when available. The two sites have separate records.
+- The 18 standard topics follow the [NeetCode 150 categories](https://neetcode.io/practice/practice/neetcode150). Suggestions use a bundled list of common URL slugs and may differ from current site labels. Unrecognized links without saved labels show **Unclassified** and **Difficulty unknown**. Revisit does not read your account to fill these in.
+- Review and Unrated exports include the labels you saved. Display switches stay local. To bring in old solves, use **Import past solves** with a local list or a Revisit archive README. GitHub sync archives code separately.
 
 ## Scheduling v1
 

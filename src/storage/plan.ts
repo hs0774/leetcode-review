@@ -1,4 +1,5 @@
 import { localDay } from "../domain/dates";
+import { labelSchema, sameLabels, type ProblemLabels, type ProblemDetails } from "../domain/model";
 import { pending, type Plan, type Unrated } from "../domain/planning";
 import type { Library } from "./database";
 
@@ -27,6 +28,27 @@ export function changePlan<T>(edit: (plan: Plan) => T | Promise<T>) {
 export async function planItems(db: Library, plan: Plan) {
   const problems = await db.problems();
   return [...problems, ...pending(plan, problems)];
+}
+
+export function editDraftLabels(db: Library, expected: Unrated, input: ProblemLabels) {
+  const labels = labelSchema.parse(input);
+  return changePlan(async plan => {
+    const item = plan.unrated.find(p => p.slug === expected.slug);
+    if (!item || !sameLabels(item, expected) ||
+        (await db.problems()).some(p => p.slug === expected.slug))
+      throw new Error("Plan changed. Reopen the label editor.");
+    Object.assign(item, labels);
+  });
+}
+
+// A first rating must not silently overwrite labels edited in another window.
+export function withCurrentDraft<T>(expected: ProblemDetails, save: () => Promise<T>) {
+  return navigator.locks.request(planKey, async () => {
+    const item = (await loadPlan()).unrated.find(p => p.slug === expected.slug);
+    if (item && (!sameLabels(item, expected) || item.title !== expected.title))
+      throw new Error("Plan changed. Reopen the assessment.");
+    return save();
+  });
 }
 
 export async function missingUnrated(db: Library, plan: Plan, selected: Unrated[]) {

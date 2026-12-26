@@ -7,6 +7,7 @@ import { promptEnabled, promptNames, setPrompt } from "../integration/prompts";
 import type { Library } from "../storage/database";
 import { changePlan, planItems } from "../storage/plan";
 import { dateText, message } from "./shared";
+import { hints, reviewDisplay } from "./topics";
 
 type Done = (text: string) => void;
 
@@ -43,6 +44,7 @@ export async function reviewOptions(plan: Plan, done: Done) {
   }
 
   return html`<div class="planning">
+    ${reviewDisplay(plan)}
     <h2>After Submit</h2>
     <p>Open the rating popup after a Submit click, whatever the result.
        Only Save assessment records an attempt. Requires Chrome 127+ and access
@@ -124,7 +126,9 @@ export function arrange(items: Item[], plan: Plan, today: string, done: Done) {
         if (dragging !== undefined) move(dragging, i, deck);
       }}>
       <span>${i + 1} / ${cards.length} · ${siteName(p.slug)}</span>
-      <strong>${p.title}</strong>
+      <div><strong>${p.title}</strong>
+        <div class="review-labels">${hints(p, plan)}</div>
+      </div>
       <div class="actions">
         <button type="button" class="outline" ?disabled=${i === 0}
           @click=${() => move(i, i - 1, deck)}>Earlier</button>
@@ -235,6 +239,7 @@ export function resume(plan: Plan, items: Item[], day: string) {
     <a href=${problemUrl(current.slug)} target="_blank" rel="noopener noreferrer">
       Resume daily review ${index + 1} of ${run.slugs.length} · ${current.title}
     </a>
+    ${hints(current, plan)}
     Open the pin there to advance or skip.
   </p>`;
 }

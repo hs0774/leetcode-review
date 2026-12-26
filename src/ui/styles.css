@@ -934,3 +934,79 @@ dialog:has(.slides) { width: min(900px, 94vw); }
 .slide:focus { outline: 2px solid var(--green); }
 .slide .outline { padding: 0 10px; min-height: 32px; font-size: 13px; }
 .planning .wide + .wide { margin-top: 8px; }
+
+dialog:has(.hint-settings) { width: min(560px, 94vw); }
+.hint-settings {
+  padding-bottom: 8px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.planning .hint-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+.hint-option input {
+  accent-color: var(--green);
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+.review-labels {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+}
+.topic-hint, .level-hint {
+  font-size: 12px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.topic-hint { color: #40568a; }
+.level-hint { color: var(--muted); }
+.level-hint[data-level="Easy"] { color: #1c664e; }
+.level-hint[data-level="Medium"] { color: #90540f; }
+.level-hint[data-level="Hard"] { color: var(--red); }
+.row .edit-labels {
+  padding: 0;
+  min-height: 26px;
+  width: 26px;
+  vertical-align: middle;
+}
+.review-tools .topic-filter {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.topic-filter.active {
+  background: var(--light);
+  color: var(--green);
+}
+dialog:has(.topics) { width: min(760px, 94vw); }
+.topics > p { font-size: 14px; }
+.topics .quiet { margin: 6px 0; }
+.topic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.topic-card {
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 7px 12px;
+  gap: 2px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.topic-card span { color: var(--muted); font-size: 12px; }
+.topic-card:disabled { background: white; color: var(--muted); }
+.topic-card:enabled:hover, .topic-card[aria-pressed="true"] {
+  background: var(--light);
+  border-color: var(--green);
+}

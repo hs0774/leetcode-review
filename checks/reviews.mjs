@@ -249,6 +249,97 @@ try {
     local(7).toLocaleDateString("sv-SE"),
   );
 
+  const show = async (topic, level) => {
+    await options();
+    for (const [label, key, value] of [
+      ["Show topic", "showTopic", topic],
+      ["Show problem difficulty", "showDifficulty", level],
+    ]) {
+      const control = dashboard.getByLabel(label, { exact: true });
+      await control.setChecked(value);
+      await until(async () => !!(await plan())[key] === value);
+    }
+    await button(dashboard, "Close").click();
+  };
+  const checkLabels = async (topic, level) => {
+    const row = dashboard.locator(".row").filter({ hasText: "Two Sum" });
+    await row.waitFor();
+    assert.deepEqual(
+      await row.locator(".topic-hint").allTextContents(),
+      topic ? ["Arrays & Hashing"] : [],
+    );
+    assert.deepEqual(
+      await row.locator(".level-hint").allTextContents(),
+      level ? ["Easy"] : [],
+    );
+  };
+  const shot = async (name) => {
+    if (process.env.REVISIT_SCREENSHOTS)
+      await dashboard.screenshot({
+        path: join(process.env.REVISIT_SCREENSHOTS, name + ".png"),
+      });
+  };
+  await checkLabels(false, false);
+  const live = await context.newPage();
+  await live.goto(base + "dashboard.html");
+  await live
+    .locator(".row")
+    .filter({ hasText: "Two Sum" })
+    .getByText("Record review")
+    .click();
+  await live.locator(".assessment .userDifficulty").getByText("Okay").click();
+  assert.equal(
+    await live
+      .locator(".assessment .topic-hint, .assessment .level-hint")
+      .count(),
+    0,
+  );
+  await show(true, false);
+  await live.locator(".assessment .topic-hint").waitFor();
+  await checkLabels(true, false);
+  await show(false, true);
+  await checkLabels(false, true);
+  await live.locator(".assessment .level-hint").waitFor();
+  assert.equal(await live.locator(".assessment .topic-hint").count(), 0);
+  assert(await live.locator('.assessment input[value="OKAY"]').isChecked());
+  await live.close();
+  await show(false, false);
+  await checkLabels(false, false);
+  await button(dashboard, "Topics").click();
+  await dashboard.locator(".topic-card").first().waitFor();
+  await shot("topics");
+  await dashboard.setViewportSize({ width: 390, height: 780 });
+  await dashboard.locator(".topics").evaluate((el) =>
+    document.fonts.ready.then(() => {
+      if (el.scrollWidth > el.clientWidth)
+        throw new Error("Topic picker overflow");
+    }),
+  );
+  await dashboard.setViewportSize({ width: 1280, height: 720 });
+  await dashboard
+    .locator(".topic-card")
+    .filter({ hasText: "Linked List" })
+    .click();
+  assert.equal(await dashboard.locator(".row").count(), 1);
+  assert.equal(await dashboard.locator(".row .site").innerText(), "NeetCode");
+  assert.equal(await dashboard.locator(".row .topic-hint").count(), 0);
+  await dashboard.getByLabel("Filter by site").selectOption("LeetCode");
+  await dashboard.getByText("No matching problems").waitFor();
+  await button(dashboard, "Clear topic filter").click();
+  await dashboard.getByLabel("Filter by site").selectOption("All sites");
+  assert.equal(await dashboard.locator(".row").count(), 4);
+  await show(true, true);
+  await dashboard.reload();
+  await checkLabels(true, true);
+  await shot("review-hints");
+  await options();
+  await shot("display");
+  await button(dashboard, "Close").click();
+  assert.deepEqual(await history(), before);
+  assert.deepEqual((await plan()).unrated, initial);
+  console.log(
+    "Independent review hints, cold defaults, saved preferences and topic plus site filters passed",
+  );
   const second = await context.newPage();
   await second.goto(base + "dashboard.html");
   await button(second, "Review order").click();
@@ -339,6 +430,18 @@ try {
     await evaluate('document.querySelector(".sequence button").click()');
   };
   let evaluate = await pinned();
+  assert.equal(
+    await evaluate(
+      'document.querySelector(".assessment .topic-hint").textContent',
+    ),
+    "Arrays & Hashing",
+  );
+  assert.equal(
+    await evaluate(
+      'document.querySelector(".assessment .level-hint").textContent',
+    ),
+    "Easy",
+  );
   await evaluate('document.querySelector("[value=EASY]").click()');
   await evaluate('document.querySelector("[value=INDEPENDENT]").click()');
   await step(evaluate, "Skip");
@@ -349,6 +452,12 @@ try {
   assert.deepEqual((await plan()).unrated, initial);
 
   evaluate = await pinned();
+  assert.equal(
+    await evaluate(
+      'document.querySelector(".assessment .topic-hint").textContent',
+    ),
+    "Linked List",
+  );
   assert.equal(
     await evaluate('document.querySelectorAll("input:checked").length'),
     0,

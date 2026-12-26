@@ -204,7 +204,14 @@ async function testUnrated(page, assessed) {
   await page.getByLabel("First review", { exact: true }).fill("2098-04-06");
   await button(page, "Save plan").click();
   await page.getByText("First review updated").waitFor();
+  await button(page, "Edit labels for Edited fixture").click();
+  await page.getByLabel("Primary pattern").fill("Graphs");
+  await page.getByLabel("LeetCode difficulty").selectOption("Hard");
+  await button(page,"Save labels").click();
+  await page.getByText("Problem labels saved").waitFor();
   const stored = await exportPlans();
+  assert.equal(stored[1].primaryPattern, "Graphs");
+  assert.equal(stored[1].leetcodeDifficulty, "Hard");
   assert.equal(stored.length, 151);
   assert.deepEqual(stored[0], plan);
   assert.equal(stored[1].title, "Edited fixture");
@@ -451,7 +458,16 @@ try {
   console.log(
     "Sync off by default, both providers, independent histories and filters passed",
   );
-  await testUnrated(page, both);
+  await filter.selectOption("LeetCode");
+  await button(page,"Edit labels for Two Sum").click();
+  await page.getByLabel("Primary pattern").fill("Custom approach");
+  await page.getByLabel("LeetCode difficulty").selectOption("Medium");
+  await button(page, "Save labels").click();
+  await page.getByText("Problem labels saved").waitFor();
+  const edited = await download(page);
+  assert.deepEqual(edited.observations,both.observations);
+  assert.deepEqual(edited.problems,both.problems.map(p=>p.slug==="two-sum"?{...p,primaryPattern:"Custom approach",leetcodeDifficulty:"Medium"}:p));
+  await testUnrated(page, edited);
   assert.deepEqual(errors, []);
   console.log("Persistence after Chromium restart passed");
 } finally {

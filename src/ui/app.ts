@@ -8,6 +8,8 @@ import {
 } from "../domain/model";
 import { queue, views, type QueueEntry, type View } from "../domain/queue";
 import { pending } from "../domain/planning";
+import { topicFor } from "../domain/topics";
+import { hints, labelEditor, topicPicker } from "./topics";
 import { changePlan, loadPlan, planKey } from "../storage/plan";
 import { arrange, resume, reviewOptions, sequence } from "./planner";
 import { editUnrated, importSolves } from "./import-solves";
@@ -25,6 +27,7 @@ import {
   illustration,
   message,
   problemLink,
+  labels,
   summary,
 } from "./shared";
 import "./styles.css";
@@ -48,9 +51,11 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
     let entries: Entry[] = await db.list();
     let plan = await loadPlan();
     let filter = "All sites";
+    let topic: string | undefined;
     let view: View = "Due today";
     let day = localDay();
-    let screen: TemplateResult | undefined;
+    let screen: (() => TemplateResult) | undefined;
+    let redrawDialog: (() => void) | undefined;
     const dashboardLink = html`<a
       class="quiet"
       href="dashboard.html"
@@ -64,25 +69,27 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
       if (dialog.open) dialog.close();
       render(nothing, dialog);
       screen = undefined;
+      redrawDialog = undefined;
       draw();
     }
-    function panel(title: string, body: TemplateResult) {
+    function panel(title: string, body: TemplateResult | (() => TemplateResult)) {
       status.textContent = "";
-      const content = html`<section class="panel">
+      const content = () => html`<section class="panel">
         <div class="panel-head">
           <h1>${title}</h1>
           <button class="quiet square" aria-label="Close" @click=${close}>
             ${icon("close", 20)}
           </button>
         </div>
-        ${body}
+        ${typeof body === "function" ? body() : body}
       </section>`;
       if (popup) {
         screen = content;
         draw();
         window.scrollTo(0, 0);
       } else {
-        render(content, dialog);
+        redrawDialog = typeof body === "function" ? () => render(content(), dialog) : undefined;
+        render(content(), dialog);
         dialog.setAttribute("aria-label", title);
         if (!dialog.open) dialog.showModal();
         dialog.scrollTop = 0;
@@ -93,6 +100,7 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
         [entries, plan] = await Promise.all([db.list(), loadPlan()]);
         day = localDay();
         draw();
+        if (dialog.open) redrawDialog?.();
       } catch (error) {
         notify(message(error));
       }
@@ -110,7 +118,7 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
       const draft = plan.unrated.find(p => p.slug === details.slug);
       panel(
         previous ? "Record review" : "Add to review",
-        assessment(db, draft ?? details, previous, async text => {
+        () => assessment(db, draft ?? details, previous, async text => {
           // The standard assessment is already committed. Never retry that
           // write if cleanup fails. A tracked problem always hides its draft.
           if (draft) {
@@ -123,7 +131,7 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
             }
           }
           await saved(text);
-        }),
+        }, plan),
       );
     }
     async function history(problem: Problem) {
@@ -154,15 +162,19 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
       return html`<li class="row">
         <div class="item">
           ${problemLink(p.title, problemUrl(p.slug))}
+          ${popup ? nothing : html`<button class="quiet edit-labels"
+            aria-label=${"Edit labels for " + p.title} title="Edit topic and problem difficulty"
+            @click=${() => panel("Edit labels", labelEditor(db, p, saved))}>${icon("edit", 15)}</button>`}
           <div class="meta">
             <span class="site">${siteName(p.slug)}</span>
+            ${hints(p, plan)}
             <span
               class=${!isRecent && p.nextReviewDate < day ? "overdue" : "date"}
             >
               ${isRecent && latest ? "Reviewed " + dateText(latest.reviewedOn) : dueText(p.nextReviewDate, day)}
             </span>
             <span class="last" aria-label="Last assessment"
-              >${latest ? summary(latest) : "Unrated · Provisional date"}</span
+              >${latest ? (isRecent ? summary(latest) : labels[latest.assistance]) : "Unrated · Provisional date"}</span
             >
           </div>
         </div>
@@ -185,6 +197,10 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
       </li>`;
     }
     function empty(entries: QueueEntry[]) {
+      if (topic && !entries.length)
+        return html`<div class="empty"><h2>No matching problems</h2>
+          <button class="outline" @click=${() => { topic = undefined; draw(); }}>All topics</button>
+        </div>`;
       if (view === "Recent" && entries.length)
         return html`<div class="empty"><h2>No assessments yet</h2>
           <p>Unrated problems will appear here once you rate an attempt.</p></div>`;
@@ -234,10 +250,11 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
       const problems = rows.map(e => e.problem);
       const sites = new Set(problems.map(p => siteName(p.slug)));
       if (sites.size < 2) filter = "All sites";
-      const selected =
+      const bySite =
         filter === "All sites"
           ? rows
           : rows.filter((e) => siteName(e.problem.slug) === filter);
+      const selected = topic ? bySite.filter(e => topicFor(e.problem) === topic) : bySite;
       const items = queue(selected, view, day, plan.order);
       const count = queue(selected, "Due today", day).length;
       const siteFilter =
@@ -292,7 +309,7 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
         ${popup && active && plan.daily && run && run.day === day
           ? sequence(db, run, active, problems, saved) : nothing}
         ${
-          screen ??
+          screen?.() ??
           html`<main class="wrap">
             <div class="heading">
               <h1>
@@ -302,6 +319,13 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
             </div>
             ${popup ? nothing : html`<div class="review-tools">
               <button class="quiet" @click=${options}>${icon("clock")} Review options</button>
+              <button class=${topic ? "quiet topic-filter active" : "quiet topic-filter"} @click=${() => panel("Topics",
+                topicPicker(bySite.map(e => e.problem), day, topic, choice => {
+                  topic = choice;
+                  close();
+                }))}>${icon("topics")} ${topic ?? "Topics"}</button>
+              ${topic ? html`<button class="quiet square" aria-label="Clear topic filter"
+                @click=${() => { topic = undefined; draw(); }}>${icon("close", 16)}</button>` : nothing}
               <button class="quiet" @click=${() => panel("Arrange", arrange(problems, plan, day, saved))}>
                 ${icon("grid")} Review order
               </button>
@@ -342,6 +366,7 @@ export async function start(popup: boolean, detected?: ProblemDetails) {
     }
 
     dialog.addEventListener("cancel", () => {
+      redrawDialog = undefined;
       render(nothing, dialog);
     });
     channel.onmessage = refresh;

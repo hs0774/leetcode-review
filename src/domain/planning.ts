@@ -9,6 +9,8 @@ export type Item = Problem | Unrated;
 export type Daily = { time: string; count: number; weekdays: boolean };
 export type Session = { day: string; slugs: string[]; index: number };
 export type Plan = {
+  showTopic?: boolean;
+  showDifficulty?: boolean;
   daily?: Daily;
   session?: Session;
   lastOpened?: string;
