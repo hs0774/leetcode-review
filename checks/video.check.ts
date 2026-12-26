@@ -22,6 +22,47 @@ it("bundles valid destinations and links every alias to an indexed problem", () 
   }
 });
 
+it("opens a verified instructor video for the exact problem on either site", () => {
+  for (const slug of [
+    "two-sum",
+    "neetcode:two-integer-sum",
+    "neetcode:two-sum",
+  ]) {
+    for (const instructor of [
+      "Greg Hogg",
+      " greg   HOGG ",
+      "@GregHogg",
+      "greghogg",
+    ]) {
+      expect(videoFor(slug, undefined, { instructor })).toEqual({
+        kind: "default",
+        href: "https://www.youtube.com/watch?v=aRE7Nxb3Qfs",
+      });
+    }
+    expect(videoFor(slug, undefined, { instructor: "@NeetCode" })).toEqual(
+      videoFor(slug),
+    );
+  }
+});
+
+it("keeps search for similar instructors, other problems and unrelated slugs", () => {
+  for (const [slug, instructor] of [
+    ["two-sum", "Greg Hogg Clips"],
+    ["two-sum", "@GregHogg2"],
+    ["two-sum", "Greg"],
+    ["two-sum", "constructor"],
+    ["two-sum-ii-input-array-is-sorted", "Greg Hogg"],
+    ["neetcode:two-integer-sum-ii", "@GregHogg"],
+    ["two-integer-sum", "Greg Hogg"],
+  ] as const) {
+    const match = videoFor(slug, undefined, { instructor });
+    expect(match.kind).toBe("search");
+    expect(new URL(match.href).searchParams.get("search_query")).toMatch(
+      "solution " + instructor,
+    );
+  }
+});
+
 it("encodes a user-selected instructor as part of a single search parameter", () => {
   const instructor = "  Léa  & 李 + #1  ";
   for (const slug of ["two-sum", "neetcode:two-integer-sum"]) {

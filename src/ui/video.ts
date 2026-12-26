@@ -71,7 +71,7 @@ export function videoSettings(plan: Plan) {
           NeetCode videos
         </option>
         <option value="instructor" ?selected=${custom}>
-          Search by instructor
+          Preferred instructor
         </option>
         <option value="all" ?selected=${saved === "all"}>
           All YouTube results
@@ -90,9 +90,9 @@ export function videoSettings(plan: Plan) {
       />
     </label>
     <p>
-      Instructor searches include the name you enter when you click
-      <strong>Stuck?</strong> on a problem. Saved videos take priority unless
-      you choose All YouTube results.
+      <strong>Stuck?</strong> opens a matching video when available. Otherwise
+      it searches YouTube for the problem and instructor. Saved videos take
+      priority unless you choose All YouTube results.
     </p>
     <div role="alert"></div>
     <button type="submit" class="outline">Save video settings</button>

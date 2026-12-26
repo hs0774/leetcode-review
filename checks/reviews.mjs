@@ -384,7 +384,7 @@ try {
   const twoRow = dashboard.locator(".row").filter({ hasText: "Two Sum" });
   const allLink = twoRow.getByRole("link", { name: "All videos", exact: true });
   const compareUrl = youtube + "results?search_query=LeetCode+two+sum+solution";
-  const gregUrl = youtube + "results?search_query=LeetCode+two+sum+solution+Greg+Hogg";
+  const gregUrl = youtube + "watch?v=aRE7Nxb3Qfs";
   const tufUrl = youtube + "results?search_query=LeetCode+two+sum+solution+take+U+forward";
   const staleOptions = await context.newPage();
   await staleOptions.goto(base + "dashboard.html");
@@ -402,17 +402,25 @@ try {
   await staleOptions.close();
   await dashboard.reload();
   assert.equal(await twoSum.getAttribute("href"), gregUrl);
-  assert.match(await twoSum.getAttribute("aria-description"), /Search YouTube.*Greg Hogg/);
+  assert.match(await twoSum.getAttribute("aria-description"), /Watch Greg Hogg/);
   assert.equal(await video("Zigzag").getAttribute("href"), youtube + "results?search_query=LeetCode+zigzag+solution+Greg+Hogg");
   assert.equal(await video("Merge Sorted Lists").getAttribute("href"), youtube + "results?search_query=LeetCode+merge+two+sorted+lists+solution+Greg+Hogg");
   assert.equal(await allLink.getAttribute("rel"), "noopener noreferrer");
   assert.deepEqual(videoRequests, [search]);
+  const directTab = context.waitForEvent("page");
+  await twoSum.click();
+  const direct = await directTab;
+  await direct.waitForURL(gregUrl);
+  assert.equal(context.pages().length, 2);
+  assert.deepEqual(videoRequests, [search, gregUrl]);
+  await direct.close();
+  await dashboard.bringToFront();
   const compareTab = context.waitForEvent("page");
   await allLink.click();
   const comparison = await compareTab;
   await comparison.waitForURL(compareUrl);
   assert.equal(context.pages().length, 2);
-  assert.deepEqual(videoRequests, [search, compareUrl]);
+  assert.deepEqual(videoRequests, [search, gregUrl, compareUrl]);
   await comparison.close();
   assert.deepEqual(await plan(), { ...firstPlan, videoChoice: greg });
   await options();
@@ -466,6 +474,8 @@ try {
   await dashboard.locator(".row").filter({ hasText: "Two Sum" }).getByText("Record review").click();
   assert.equal(await dashboard.locator(".assessment .video-help").getAttribute("href"), customUrl);
   await button(dashboard, "Close").click();
+  await choose(greg);
+  assert.equal(await twoSum.getAttribute("href"), customUrl);
   await choose(tuf);
   assert.equal(await twoSum.getAttribute("href"), customUrl);
   await choose("all");
@@ -479,7 +489,7 @@ try {
   assert.equal(await twoSum.getAttribute("href"), twoSumVideo);
   assert.deepEqual(await plan(), firstPlan);
   assert.deepEqual(await history(), before);
-  assert.deepEqual(videoRequests, [search, compareUrl]);
+  assert.deepEqual(videoRequests, [search, gregUrl, compareUrl]);
   console.log("Video fallback, validation, local override, stale edit and reset passed");
 
   const second = await context.newPage();
@@ -583,14 +593,14 @@ try {
   await watch.waitForURL(gregUrl);
   assert.equal(context.pages().length, 3);
   assert.equal(task.url(), lc + "two-sum/");
-  assert.deepEqual(videoRequests, [search, compareUrl, gregUrl]);
+  assert.deepEqual(videoRequests, [search, gregUrl, compareUrl, gregUrl]);
   assert.deepEqual(await plan(), inProgress);
   assert.deepEqual(await history(), before);
   await watch.close();
   await closed();
   await choose("neetcode");
   assert.deepEqual(await plan(), startingPlan);
-  console.log("Toolbar instructor search opened one tab without changing the problem, session or reviews");
+  console.log("Toolbar instructor video opened one tab without changing the problem, session or reviews");
   evaluate = await pinned();
   assert.equal(
     await evaluate(

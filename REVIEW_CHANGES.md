@@ -36,7 +36,7 @@ The test checks the scheduled Chrome alarm time and triggers its handler with a 
 
 ## Video checks
 
-Check **Review options → Stuck?** with a LeetCode problem, its NeetCode alias and an unknown slug. Try NeetCode, a custom instructor, **All videos**, and **All YouTube results** with and without a saved link. Check blank and special-character names, closing without saving, persistence after saving, and stale edits in a second window. Verify the instructor search includes the chosen name and the general search omits it. Confirm only a click opens a tab and that preferences and navigation leave assessments, dates and sequences unchanged.
+Check **Review options → Stuck?** with a LeetCode problem, its NeetCode alias and an unknown slug. Try NeetCode, a custom instructor, **All videos**, and **All YouTube results** with and without a saved link. Check blank and special-character names, closing without saving, persistence after saving, and stale edits in a second window. With **Preferred instructor** set to Greg Hogg or @GregHogg, verify that Two Sum and its NeetCode equivalent open [his explanation](https://www.youtube.com/watch?v=aRE7Nxb3Qfs) directly from the popup and dashboard. Two Sum II should search for Greg Hogg. Verify the general search omits the instructor. Confirm only a click opens a tab and that preferences and navigation leave assessments, dates and sequences unchanged.
 
 Try an invalid host, a valid share link, a conflicting edit, a reload and **Use default**. Offline tests intercept YouTube and verify the destinations. Actual playback, availability and search ranking need a live browser check.
 

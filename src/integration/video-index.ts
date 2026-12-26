@@ -545,3 +545,18 @@ export const neetcodeAliases: ReadonlyMap<string, string> = new Map([
   ["valid-tree", "graph-valid-tree"],
   ["validate-parentheses", "valid-parentheses"],
 ]);
+
+// Verified on @GregHogg, "Two Sum - Leetcode 1 - Hashmaps & Sets (Python)".
+const gregHoggVideos = new Map([["two-sum", "aRE7Nxb3Qfs"]]);
+
+// Match only known names and handles. Other instructors keep their own search.
+export const instructorVideos: ReadonlyMap<
+  string,
+  ReadonlyMap<string, string>
+> = new Map([
+  ["neetcode", solutionVideos],
+  ["@neetcode", solutionVideos],
+  ["greg hogg", gregHoggVideos],
+  ["greghogg", gregHoggVideos],
+  ["@greghogg", gregHoggVideos],
+]);

@@ -1,5 +1,9 @@
 import { videoChoice, type VideoChoice } from "../domain/planning";
-import { neetcodeAliases, solutionVideos } from "./video-index";
+import {
+  instructorVideos,
+  neetcodeAliases,
+  solutionVideos,
+} from "./video-index";
 
 function validId(value: unknown): value is string {
   return typeof value === "string" && /^[A-Za-z0-9_-]{11}$/.test(value);
@@ -47,7 +51,11 @@ export function videoFor(
   if (choice !== "all") {
     if (validId(savedId))
       return { kind: "saved", href: watchUrl(savedId) } as const;
-    const id = choice === "neetcode" ? solutionVideos.get(key) : undefined;
+    const videos =
+      choice === "neetcode"
+        ? solutionVideos
+        : instructorVideos.get(choice.instructor.toLowerCase());
+    const id = videos?.get(key);
     if (id) return { kind: "default", href: watchUrl(id) } as const;
   }
 
