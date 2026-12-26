@@ -1,7 +1,9 @@
 # Future plans
 
-## Preferred video teachers
+## Creator-maintained video collections for Ordinary Infinity
 
-Revisit already opens a matching explanation, with a YouTube search for unknown problems and a per-problem choice. If people repeatedly replace videos to find the same instructor, consider an optional preferred teacher such as NeetCode, Greg Hogg or take U forward.
+Let instructors publish importable collections that pair public problem links with their own explanation videos. A learner could subscribe to a favorite teacher's collection in Revisit. The creator could fill gaps, add new problems and replace outdated videos for everyone following that collection.
 
-Keep one-click playback for known matches. A saved personal link should still win. A teacher-specific search should be labeled as a search. Avoid automatic requests, embedded players and new site permissions. Revisit this after trying the direct links on a range of problems.
+This would give learners more one-click explanations without requiring Ordinary Infinity to maintain every channel's catalog. Revisit the idea when learners repeatedly save links for the same instructor or creators want to share a collection. Start with a user-initiated import and preview before considering subscriptions. Preserve personal link choices and keep review history private.
+
+For now, [video help](../README.md#video-help) supports NeetCode links, instructor searches, general YouTube results and saved links per problem.

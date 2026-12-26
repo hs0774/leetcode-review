@@ -1,23 +1,23 @@
 # Handoff
 
 **Active:** none
-**Last updated:** 2026-12-25 20:16 EST by Codex
+**Last updated:** 2026-12-25 20:47 EST by Codex
 
 ## State
 
-- The popup and dashboard use **Stuck?** for both direct videos and searches. The icon, tooltip and accessible description distinguish the actions. The installed build matches the tested source.
-- Updated the existing unpacked build in place after exporting both backups. Chrome confirmed the reload. The manifest and permissions are unchanged at version 1.1.0. The release archive is unchanged.
-- Video links resolve locally using the NeetCode index and aliases. The play icon opens a direct video and the arrow opens a search. Saved video IDs are profile preferences outside backups. See [future plans](docs/FUTURE_PLANS.md) for instructor preferences.
+- `519ce90` adds instructor search and the All videos shortcut. Updated the unpacked installation in place after fresh exports of both libraries. The extension ID and permissions are unchanged. The manifest still says 1.1.0 and the release archive is unchanged.
+- Dashboard → Review options → Stuck? supports NeetCode videos (default), Search by instructor and All YouTube results. Save video settings applies the preference locally. Saved problem links take priority in the first two modes. See [video help](README.md#video-help).
+- Creator-managed collections and subscriptions are [future plans](docs/FUTURE_PLANS.md).
 
 ## Verified
 
-- Isolated Node 22.23.2 `npm run check` passed typecheck, lint, 76 TypeScript tests, 16 Python tests, production build, offline Chromium smoke and mocked sync. Inspected the popup at 398 × 600.
-- An additional disposable old-to-new upgrade preserved the extension ID, synthetic reviews, schedules, Unrated plans and disconnected sync. Confirmed the live extension retained its ID, both connections stayed disconnected, and the history and plan counts matched the exports. The All view shows Stuck?.
+- Node 22.23.2 in a separate copy. The full check passed typecheck, lint, 81 TypeScript tests, 16 Python tests, build, offline Chromium and mock sync. An additional disposable upgrade preserved the extension ID, history, dates and Unrated plans. Closing without saving kept the prior setting.
+- Chrome confirmed the reload. Verified that history and plan counts matched the exports, the All videos link appeared, NeetCode remained selected and both sync connections stayed disconnected.
 
 ## Next step
 
-The user can try the link in the popup or dashboard. Live YouTube playback and real site submission controls remain untested. Use [the checklist](REVIEW_CHANGES.md) in a disposable profile for further checks. Choose a new version before packaging.
+Live playback and YouTube search ranking remain untested. Use [the checklist](REVIEW_CHANGES.md) for further live checks in a disposable profile. Choose a new version before packaging a release.
 
 ## Boundaries
 
-Use a disposable copy for builds and tests because `dist/` is live. Back up both libraries before authorized updates. Keep data private and sync disconnected. Do not publish or reload without approval.
+Build and test in a disposable copy because `dist/` is live. Keep review data private and sync disconnected. Export both libraries before an authorized update. Do not publish or reload without approval.
