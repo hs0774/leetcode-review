@@ -33,11 +33,13 @@ To update, rebuild in the same location and click **Reload** on the extensions p
 
 ### Video help
 
-- On a problem page, click the Revisit pin and choose **Stuck?**. The same link appears in the dashboard. A play icon means the link opens a matching YouTube video in a new tab and leaves the problem open. Chrome may close the popup and discard unsaved choices. Reopen it when ready to record the attempt.
-- The bundled [NeetCode index](https://github.com/neetcode-gh/leetcode/blob/main/.problemSiteData.json) supplies 450 problem-to-video pairs, including the NeetCode 150. Revisit matches public URL slugs and recognizes 52 alternate NeetCode slugs. Links can change or become unavailable. See [third-party notices](public/THIRD-PARTY.txt).
-- If no video matches, an arrow beside **Stuck?** indicates a YouTube search for the site, public problem slug and “solution”. Hover over the link to see which action it opens. Revisit contacts YouTube only when you follow a link. It never includes your edited title, code, notes or ratings in the link.
-- On the dashboard, click the chain icon beside either action to paste a YouTube video link and choose **Save video**. **Use default** clears that choice. Only the video ID is stored for that problem and site in this browser profile. Tracking parameters, playlists and start times are dropped. These preferences stay out of both backup files and GitHub sync.
-- Watching or changing a video leaves your assessment, schedule and sequence position alone. When recording a review, choose the help level that reflects your attempt.
+- In **Dashboard → Review options → Stuck?**, choose **NeetCode videos** (default), **Search by instructor** or **All YouTube results**, then click **Save video settings**. This preference applies to both sites in this browser profile.
+- On a problem page, click the Revisit pin and choose **Stuck?**. In the dashboard, use the same link beside a problem. A play icon opens the matching explanation. An arrow opens a YouTube search. Hover for the destination. Chrome may close the popup and discard unsaved choices. The problem remains open.
+- **Search by instructor** lets you enter a name or handle such as Greg Hogg or take U forward. Clicking **Stuck?** searches YouTube for the problem with that name. YouTube may include other creators. **NeetCode videos** opens a direct explanation when known and searches for a NeetCode solution otherwise. A video you saved for this problem takes priority in either mode.
+- For a shorter explanation, click **All videos** to compare results without changing your preference. To search across teachers every time, choose **All YouTube results**. In that mode, **Stuck?** always opens the general search and **Saved video** opens your personal link if present. YouTube controls ranking, availability and duration filters.
+- The [NeetCode index](https://github.com/neetcode-gh/leetcode/blob/main/.problemSiteData.json) supplies 450 direct problem links. Revisit recognizes 52 alternate NeetCode slugs. See [third-party notices](public/THIRD-PARTY.txt).
+- Use the dashboard chain icon to save a specific YouTube link per site and problem. **Use default** removes the saved link. Revisit keeps only the video ID and drops tracking parameters, playlists and start times. Video preferences stay out of both backup files and GitHub sync.
+- Links open in a new tab only on click. Searches use a public problem slug, its site when known and optionally the teacher. Your edited title, code, notes and ratings stay out of the link. Choosing a teacher or opening help leaves review dates, ratings and sequence position alone.
 
 ## Scheduling v1
 

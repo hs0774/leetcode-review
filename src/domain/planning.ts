@@ -8,9 +8,30 @@ export type Unrated = ProblemDetails & {
 export type Item = Problem | Unrated;
 export type Daily = { time: string; count: number; weekdays: boolean };
 export type Session = { day: string; slugs: string[]; index: number };
+
+export type VideoChoice = "neetcode" | "all" | { instructor: string };
+
+export function instructorName(value: unknown) {
+  if (typeof value !== "string") return;
+  const name = value.trim().replace(/\s+/gu, " ");
+  if (name.length > 80 || !/[\p{L}\p{N}]/u.test(name) || /:\/\//.test(name)) return;
+  return name;
+}
+
+// Unknown preferences from storage must never become search terms.
+export function videoChoice(value: unknown): VideoChoice {
+  if (value === "all") return value;
+  if (value && typeof value === "object" && "instructor" in value) {
+    const instructor = instructorName(value.instructor);
+    if (instructor) return { instructor };
+  }
+  return "neetcode";
+}
+
 export type Plan = {
   showTopic?: boolean;
   showDifficulty?: boolean;
+  videoChoice?: VideoChoice;
   videoIds?: Record<string, string>;
   daily?: Daily;
   session?: Session;

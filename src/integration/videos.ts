@@ -1,4 +1,4 @@
-import { siteName } from "../domain/model";
+import { videoChoice, type VideoChoice } from "../domain/planning";
 import { neetcodeAliases, solutionVideos } from "./video-index";
 
 function validId(value: unknown): value is string {
@@ -34,20 +34,31 @@ export function watchUrl(id: string) {
   return "https://www.youtube.com/watch?v=" + id;
 }
 
-export function videoFor(slug: string, savedId?: string) {
-  const site = siteName(slug);
+export function videoFor(
+  slug: string,
+  savedId?: string,
+  preference?: VideoChoice,
+) {
+  const choice = videoChoice(preference);
+  const neetcode = slug.startsWith("neetcode:");
   const name = slug.replace(/^neetcode:/, "");
-  const key = site === "NeetCode" ? (neetcodeAliases.get(name) ?? name) : name;
-  if (validId(savedId))
-    return { kind: "saved", href: watchUrl(savedId) } as const;
-  const id = solutionVideos.get(key);
-  if (id) return { kind: "default", href: watchUrl(id) } as const;
+  const key = neetcode ? (neetcodeAliases.get(name) ?? name) : name;
 
-  // Use only the public URL slug. Edited titles and notes may be private.
+  if (choice !== "all") {
+    if (validId(savedId))
+      return { kind: "saved", href: watchUrl(savedId) } as const;
+    const id = choice === "neetcode" ? solutionVideos.get(key) : undefined;
+    if (id) return { kind: "default", href: watchUrl(id) } as const;
+  }
+
+  // Use only the public problem slug, its site and the chosen instructor.
+  // Translate known NeetCode aliases to standard LeetCode names.
+  const terms = [];
+  if (!neetcode || solutionVideos.has(key)) terms.push("LeetCode");
+  terms.push(key.replaceAll("-", " "), "solution");
+  if (typeof choice === "object") terms.push(choice.instructor);
+  else if (choice === "neetcode") terms.push("NeetCode");
   const url = new URL("https://www.youtube.com/results");
-  url.searchParams.set(
-    "search_query",
-    site + " " + name.replaceAll("-", " ") + " solution",
-  );
+  url.searchParams.set("search_query", terms.join(" "));
   return { kind: "search", href: url.href } as const;
 }

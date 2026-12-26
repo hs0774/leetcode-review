@@ -8,6 +8,7 @@ import type { Library } from "../storage/database";
 import { changePlan, planItems } from "../storage/plan";
 import { dateText, message } from "./shared";
 import { hints, reviewDisplay } from "./topics";
+import { videoSettings } from "./video";
 
 type Done = (text: string) => void;
 
@@ -45,6 +46,7 @@ export async function reviewOptions(plan: Plan, done: Done) {
 
   return html`<div class="planning">
     ${reviewDisplay(plan)}
+    ${videoSettings(plan)}
     <h2>After Submit</h2>
     <p>Open the rating popup after a Submit click, whatever the result.
        Only Save assessment records an attempt. Requires Chrome 127+ and access

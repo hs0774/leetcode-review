@@ -4,7 +4,7 @@ import type { Plan, Unrated } from "../src/domain/planning";
 import { identify } from "../src/integration/platforms";
 import { validateBackup } from "../src/storage/backup";
 import { openLibrary, type Library } from "../src/storage/database";
-import { addUnrated, editDraftLabels, planKey, withCurrentDraft } from "../src/storage/plan";
+import { addUnrated, editDraftLabels, planKey, setVideoChoice, withCurrentDraft } from "../src/storage/plan";
 import { exportPlans, previewPlans } from "../src/storage/plan-backup";
 
 const first = identify("https://leetcode.com/problems/two-sum/")!;
@@ -67,6 +67,22 @@ beforeEach(async () => {
 afterEach(() => {
   db.close();
   vi.unstubAllGlobals();
+});
+
+it("isolates teacher selection from stale writes, order, daily sessions and review backups", async () => {
+  plan.unrated = [other];
+  plan.videoIds = { [item.slug]: "g_12345-ABC" };
+  await db.record(first, rating, undefined);
+  const history = await db.backup();
+  const before = structuredClone(plan);
+  await setVideoChoice("neetcode", { instructor: "Greg Hogg" });
+  await expect(setVideoChoice("neetcode", "all")).rejects.toThrow(/preference changed/);
+  expect(plan).toEqual({ ...before, videoChoice: { instructor: "Greg Hogg" } });
+  expect(write).toHaveBeenCalledTimes(1);
+  expect(await db.backup()).toMatchObject({ ...history, exportedAt: expect.any(String) });
+  expect(await exportPlans(db)).toEqual({ ...file([other]), exportedAt: expect.any(String) });
+  await setVideoChoice({ instructor: "Greg Hogg" }, "neetcode");
+  expect(plan).toEqual(before);
 });
 
 it("round-trips site-specific plans and edited dates without exporting settings or inventing evidence", async () => {

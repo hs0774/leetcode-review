@@ -59,6 +59,10 @@ async function capture({ page, cdp, id, base }) {
   );
   assert.equal(title, "Two Sum");
   assert.equal(
+    await evaluate('document.querySelector(".assessment .video-alternate")?.href'),
+    "https://www.youtube.com/results?search_query=LeetCode+two+sum+solution",
+  );
+  assert.equal(
     await evaluate('document.querySelector(".assessment .video-help")?.innerText.trim()'),
     "Stuck?",
   );

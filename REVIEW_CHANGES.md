@@ -36,7 +36,9 @@ The test checks the scheduled Chrome alarm time and triggers its handler with a 
 
 ## Video checks
 
-On a known LeetCode problem and a NeetCode alias, check the toolbar link target and the dashboard link. For an unknown problem, check that search uses only the site and public slug. Verify no YouTube request before a click, one new tab after a click, and unchanged review history, dates and sequence. In the dashboard, try an invalid host, a valid share link, a stale edit in a second window, a reload and **Use default**. Offline tests intercept YouTube and verify the destinations. Actual playback and availability need a live browser check.
+Check **Review options → Stuck?** with a LeetCode problem, its NeetCode alias and an unknown slug. Try NeetCode, a custom instructor, **All videos**, and **All YouTube results** with and without a saved link. Check blank and special-character names, closing without saving, persistence after saving, and stale edits in a second window. Verify the instructor search includes the chosen name and the general search omits it. Confirm only a click opens a tab and that preferences and navigation leave assessments, dates and sequences unchanged.
+
+Try an invalid host, a valid share link, a conflicting edit, a reload and **Use default**. Offline tests intercept YouTube and verify the destinations. Actual playback, availability and search ranking need a live browser check.
 
 ## Topic and difficulty checks
 

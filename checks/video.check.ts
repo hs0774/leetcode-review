@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { slugSchema } from "../src/domain/model";
+import { videoChoice, type VideoChoice } from "../src/domain/planning";
 import { identify } from "../src/integration/platforms";
 import { savedVideoId } from "../src/storage/plan";
 import {
@@ -18,6 +19,82 @@ it("bundles valid destinations and links every alias to an indexed problem", () 
     expect(solutionVideos.has(key)).toBe(true);
     expect(videoFor("neetcode:" + alias)).toEqual(videoFor(key));
     expect(videoFor(alias).kind).toBe("search");
+  }
+});
+
+it("encodes a user-selected instructor as part of a single search parameter", () => {
+  const instructor = "  Léa  & 李 + #1  ";
+  for (const slug of ["two-sum", "neetcode:two-integer-sum"]) {
+    const result = videoFor(slug, undefined, { instructor });
+    expect(result.kind).toBe("search");
+    const url = new URL(result.href);
+    expect(url.origin + url.pathname).toBe("https://www.youtube.com/results");
+    expect([...url.searchParams]).toEqual([
+      ["search_query", "LeetCode two sum solution Léa & 李 + #1"],
+    ]);
+  }
+});
+
+it("searches for the requested instructor or across all teachers", () => {
+  const search = (slug: string, choice: VideoChoice) => {
+    const video = videoFor(slug, undefined, choice);
+    expect(video.kind).toBe("search");
+    const url = new URL(video.href);
+    expect(url.origin + url.pathname).toBe("https://www.youtube.com/results");
+    return url.searchParams.get("search_query");
+  };
+  expect(search("new-exercise", "neetcode")).toBe(
+    "LeetCode new exercise solution NeetCode",
+  );
+  expect(search("lru-cache", { instructor: "Greg Hogg" })).toBe(
+    "LeetCode lru cache solution Greg Hogg",
+  );
+  expect(
+    search("neetcode:duplicate-integer", { instructor: "take U forward" }),
+  ).toBe("LeetCode contains duplicate solution take U forward");
+  expect(search("neetcode:two-integer-sum", "all")).toBe(
+    "LeetCode two sum solution",
+  );
+  expect(search("neetcode:new-exercise", "all")).toBe("new exercise solution");
+});
+
+it("uses saved links for teachers and bypasses them for general results", () => {
+  const saved = "g_12345-ABC";
+  for (const choice of [
+    "neetcode",
+    { instructor: "Greg Hogg" },
+    { instructor: "take U forward" },
+  ] as const) {
+    expect(videoFor("two-sum", saved, choice)).toEqual({
+      kind: "saved",
+      href: watchUrl(saved),
+    });
+  }
+  const all = videoFor("two-sum", saved, "all");
+  expect(all).toEqual({
+    kind: "search",
+    href: "https://www.youtube.com/results?search_query=LeetCode+two+sum+solution",
+  });
+});
+
+it("uses NeetCode for legacy and unexpected settings without leaking arbitrary text", () => {
+  for (const value of [
+    undefined,
+    null,
+    "__proto__",
+    "constructor",
+    "private note",
+    { instructor: "" },
+    { instructor: "  " },
+    { instructor: 42 },
+    { instructor: "a".repeat(81) },
+    { instructor: "https://example.com/" },
+    [],
+  ]) {
+    expect(videoChoice(value)).toBe("neetcode");
+    expect(videoFor("two-sum", undefined, value as VideoChoice)).toEqual(
+      videoFor("two-sum"),
+    );
   }
 });
 
@@ -48,7 +125,7 @@ it("searches only by the public site and slug when no link is known", () => {
   const result = videoFor(problem.slug);
   expect(result.kind).toBe("search");
   expect(result.href).toBe(
-    "https://www.youtube.com/results?search_query=NeetCode+new+challenge+solution",
+    "https://www.youtube.com/results?search_query=new+challenge+solution+NeetCode",
   );
   expect(videoFor("constructor").kind).toBe("search");
 });

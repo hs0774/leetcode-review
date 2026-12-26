@@ -1,6 +1,6 @@
 import { localDay } from "../domain/dates";
 import { labelSchema, sameLabels, type ProblemLabels, type ProblemDetails } from "../domain/model";
-import { pending, type Plan, type Unrated } from "../domain/planning";
+import { pending, videoChoice, type Plan, type Unrated, type VideoChoice } from "../domain/planning";
 import type { Library } from "./database";
 
 export const planKey = "revisitReviewPlan";
@@ -12,16 +12,33 @@ export async function loadPlan(): Promise<Plan> {
 
 // All dashboard windows, popups and the alarm worker share this extension lock.
 // No planner operation writes to IndexedDB or the sync configuration.
-export function changePlan<T>(edit: (plan: Plan) => T | Promise<T>) {
+function writePlan<T>(edit: (plan: Plan) => T | Promise<T>) {
   return navigator.locks.request(planKey, async () => {
     const plan = await loadPlan();
+    const result = await edit(plan);
+    await chrome.storage.local.set({ [planKey]: plan });
+    return result;
+  });
+}
+
+export function changePlan<T>(edit: (plan: Plan) => T | Promise<T>) {
+  return writePlan(async plan => {
     const result = await edit(plan);
     const day = localDay();
     for (const date of Object.keys(plan.order))
       if (date < day) delete plan.order[date];
     if (plan.session && plan.session.day !== day) delete plan.session;
-    await chrome.storage.local.set({ [planKey]: plan });
     return result;
+  });
+}
+
+// A video preference write should never prune review order or session data.
+export function setVideoChoice(expected: VideoChoice, next: VideoChoice) {
+  return writePlan(plan => {
+    if (JSON.stringify(videoChoice(plan.videoChoice)) !== JSON.stringify(expected))
+      throw new Error("Video preference changed. Reopen Review options.");
+    if (next === "neetcode") delete plan.videoChoice;
+    else plan.videoChoice = next;
   });
 }
 
@@ -31,7 +48,7 @@ export function savedVideoId(plan: Plan, slug: string) {
 }
 
 export function setVideoId(slug: string, expected: string | undefined, id?: string) {
-  return changePlan(plan => {
+  return writePlan(plan => {
     if (savedVideoId(plan, slug) !== expected)
       throw new Error("Video changed. Reopen the video editor.");
     if (id) {

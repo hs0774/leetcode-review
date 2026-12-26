@@ -1,25 +1,150 @@
 import { html, nothing } from "lit-html";
-import type { Item, Plan } from "../domain/planning";
+import {
+  videoChoice,
+  instructorName,
+  type Item,
+  type Plan,
+} from "../domain/planning";
 import { parseVideoId, videoFor } from "../integration/videos";
-import { savedVideoId, setVideoId } from "../storage/plan";
+import { savedVideoId, setVideoChoice, setVideoId } from "../storage/plan";
 import { icon, message } from "./shared";
 
+export function videoSettings(plan: Plan) {
+  let saved = videoChoice(plan.videoChoice);
+  const initialName = typeof saved === "object" ? saved.instructor : "";
+  const custom = initialName !== "";
+  function changed(event: Event) {
+    const form = event.currentTarget as HTMLFormElement;
+    const select = form.querySelector("select")!;
+    const field = form.querySelector("input")!;
+    field.disabled = select.value !== "instructor";
+    field.parentElement!.hidden = field.disabled;
+    form.querySelector("[role=status]")!.textContent = "";
+    form.querySelector("[role=alert]")!.textContent = "";
+  }
+
+  async function update(event: SubmitEvent) {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    const select = form.querySelector("select")!;
+    const field = form.querySelector("input")!;
+    const button = form.querySelector("button")!;
+    const error = form.querySelector("[role=alert]")!;
+    const status = form.querySelector("[role=status]")!;
+    const instructor = instructorName(field.value);
+    error.textContent = "";
+    status.textContent = "";
+    if (select.value === "instructor" && !instructor) {
+      error.textContent =
+        "Enter an instructor name or channel handle, up to 80 characters.";
+      field.focus();
+      return;
+    }
+    const next =
+      select.value === "instructor" && instructor
+        ? { instructor }
+        : videoChoice(select.value);
+    button.disabled = select.disabled = field.disabled = true;
+    try {
+      await setVideoChoice(saved, next);
+      saved = next;
+      if (typeof next === "object") field.value = next.instructor;
+      status.textContent = "Saved";
+    } catch (reason) {
+      error.textContent = message(reason);
+    } finally {
+      button.disabled = select.disabled = false;
+      field.disabled = select.value !== "instructor";
+    }
+  }
+
+  return html`<form
+    class="hint-settings video-settings"
+    @input=${changed}
+    @submit=${update}
+  >
+    <h2>Stuck?</h2>
+    <label
+      >Video help
+      <select>
+        <option value="neetcode" ?selected=${saved === "neetcode"}>
+          NeetCode videos
+        </option>
+        <option value="instructor" ?selected=${custom}>
+          Search by instructor
+        </option>
+        <option value="all" ?selected=${saved === "all"}>
+          All YouTube results
+        </option>
+      </select>
+    </label>
+    <label ?hidden=${!custom}
+      >Instructor or channel
+      <input
+        type="text"
+        maxlength="80"
+        autocomplete="off"
+        placeholder="e.g. Greg Hogg or take U forward"
+        ?disabled=${!custom}
+        value=${initialName}
+      />
+    </label>
+    <p>
+      Instructor searches include the name you enter when you click
+      <strong>Stuck?</strong> on a problem. Saved videos take priority unless
+      you choose All YouTube results.
+    </p>
+    <div role="alert"></div>
+    <button type="submit" class="outline">Save video settings</button>
+    <span role="status" aria-live="polite"></span>
+  </form>`;
+}
+
 export function videoHelp(slug: string, plan: Plan) {
-  const { kind, href } = videoFor(slug, savedVideoId(plan, slug));
+  const choice = videoChoice(plan.videoChoice);
+  const saved = savedVideoId(plan, slug);
+  const { kind, href } = videoFor(slug, saved, choice);
+  const teacher = typeof choice === "object" ? choice.instructor : "NeetCode";
+  const all = choice === "all";
+  const compare =
+    "Search YouTube for this problem across all teachers in a new tab";
+  const personal = "Watch your saved YouTube video in a new tab";
   const description = {
-    search: "Search YouTube for this problem in a new tab",
-    default: "Watch NeetCode on YouTube in a new tab",
-    saved: "Watch your saved YouTube video in a new tab",
+    search: all
+      ? compare
+      : `Search YouTube for this problem with ${teacher} in a new tab`,
+    default: `Watch ${teacher} on YouTube in a new tab`,
+    saved: personal,
   };
-  return html`<a
-    class="video-help"
-    href=${href}
-    target="_blank"
-    rel="noopener noreferrer"
-    title=${description[kind]}
-    aria-description=${description[kind]}
-    >${icon(kind === "search" ? "arrow" : "play", 14)} Stuck?</a
-  >`;
+  const alternate = all
+    ? videoFor(slug, saved)
+    : videoFor(slug, undefined, "all");
+  return html`<span class="video-links">
+    <a
+      class="video-help"
+      href=${href}
+      target="_blank"
+      rel="noopener noreferrer"
+      title=${description[kind]}
+      aria-description=${description[kind]}
+      >${icon(kind === "search" ? "arrow" : "play", 14)} Stuck?</a
+    >
+    ${
+      all && alternate.kind !== "saved"
+        ? nothing
+        : html`
+            <a
+              class="video-alternate"
+              href=${alternate.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              title=${all ? personal : compare}
+              aria-description=${all ? personal : compare}
+              >${all ? "Saved video" : "All videos"}</a
+            >
+          `
+    }
+  </span>`;
 }
 
 export function videoEditor(
@@ -30,8 +155,6 @@ export function videoEditor(
   const { slug } = item;
   const expected = savedVideoId(plan, slug);
   const current = videoFor(slug, expected);
-  const fallback =
-    videoFor(slug).kind === "search" ? "YouTube search" : "NeetCode video";
   async function save(e: SubmitEvent) {
     e.preventDefault();
     const form = e.currentTarget as HTMLFormElement;
@@ -58,9 +181,9 @@ export function videoEditor(
   return html`<form class="planning" @submit=${save}>
     <h2>${item.title}</h2>
     <p>
-      Choose your own video for this problem on this site. The default is a
-      ${fallback}. Revisit saves only the video ID in this browser profile.
-      Backups exclude it.
+      This video takes priority over your preferred teacher for this problem. In
+      All YouTube results mode, use the Saved video link to watch it. Only the
+      video ID is saved locally. Backups exclude it.
     </p>
     <label
       >YouTube video URL
