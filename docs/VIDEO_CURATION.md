@@ -16,7 +16,17 @@ Use the official Videos pages below. The table tracks manual passes only. Revisi
 2. Open each candidate. Verify the channel, publication date and exact LeetCode problem using its number, canonical problem link, title and explanation as available. Distinguish variants such as Two Sum and Two Sum II. A topic mention, playlist or ambiguous title is insufficient.
 3. Match by **instructor and canonical LeetCode slug**. Use the existing NeetCode aliases for equivalent problems. For an unlisted pair, add the verified YouTube ID. For an existing pair, skip identical IDs. For different IDs, compare the actual publication dates on both watch pages, including older entries without dates in the index. Replace only with a strictly newer, verified explanation. Keep the current link on ties or uncertain dates and flag uncertainties for review. Never overwrite another instructor’s entry or a learner’s personal link.
 4. After each batch, look for gaps. Compare covered slugs with the available problem list and check each channel for missed titles using the problem number, exact title and aliases. Record what was checked so a later pass can prioritize unsearched pairs. Keep incomplete checks distinct from verified gaps.
-5. If none of the three has a verified explanation, leave the problem unmapped. **Stuck?** should open YouTube search. Never auto-open the top result or add an unrelated creator to fill a gap. Preserve the chosen instructor’s search fallback and the unrestricted **All videos** link. A learner can still save a personal link.
+5. If none of the three has a verified explanation, leave the problem unmapped and follow the [Community Favorites review process](#community-favorites-review-queue). **Stuck?** should open YouTube search. Never auto-open the top result or add an unrelated creator to fill a gap. Preserve the chosen instructor’s search fallback and the unrestricted **All videos** link. A learner can still save a personal link.
+
+## Community Favorites review queue
+
+1. Only after checking **all three channels** for the exact problem and its aliases, record the confirmed gap and date in the batch log. A missing index entry or a check of just the preferred instructor is insufficient.
+2. For a confirmed gap, manually search YouTube by problem number and title. Flag promising explanations from other creators. Look for unusually strong views relative to comparable explanations, specific comments about what helped learners and any unresolved corrections. Verify the problem match first. If nothing looks promising, leave the gap on search.
+3. Add one **Pending** row per problem and video ID below. Include a public watch link, the observed view count and date, and a short summary of praise and concerns. Avoid commenter names and quotes. Update an existing row instead of duplicating it. Surface new flags in the batch report for human review.
+4. Leave approval to the maintainers. They should check correctness, edge cases, clarity and any reported errors, then record **Approved** or **Declined** with a reason. If a primary channel covers the problem later, mark the entry **Superseded**. Keep this queue outside the shipped video index. Even approved entries require the planned [opt-in setting](FUTURE_PLANS.md#community-favorites) before they can appear in Revisit.
+
+| LeetCode number and slug | All three checked on | Creator and video | Views and date | Praise and concerns | Status and review notes |
+| --- | --- | --- | --- | --- | --- |
 
 ## Where to work
 

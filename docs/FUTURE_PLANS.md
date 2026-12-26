@@ -4,6 +4,14 @@
 
 Expand direct coverage for Greg Hogg, take U forward and NeetCode in batches. Use [Claude’s curation brief and progress log](VIDEO_CURATION.md) when the next channel pass is assigned. Prefer the newest verified explanation for each instructor and problem. Keep YouTube search for gaps so the learner decides what to watch.
 
+## Community Favorites
+
+Proposed setting under **Review options → Stuck?**, off by default. When Greg Hogg, take U forward and NeetCode all lack a verified explanation for a problem, another creator may have a particularly helpful walkthrough. Revisit this feature once the [candidate queue](VIDEO_CURATION.md#community-favorites-review-queue) contains explanations the maintainers have reviewed and approved.
+
+A learner who opts in could open a clearly labeled **Community Favorite** by clicking **Stuck?** for a confirmed gap. Keep personal links and verified instructor matches ahead of community picks. If coverage is uncertain, the option is off or no approved pick exists, keep YouTube search. **All videos** and **All YouTube results** always remain searches.
+
+Popularity and specific praise can help identify candidates. A maintainer must verify the exact problem, solution correctness and teaching quality before any video can be offered. Recheck the gap before publication and retire the community fallback if one of the three instructors covers it.
+
 ## Creator-maintained video collections for Ordinary Infinity
 
 Let instructors publish importable collections that pair public problem links with their own explanation videos. A learner could subscribe to a favorite teacher's collection in Revisit. The creator could fill gaps, add new problems and replace outdated videos for everyone following that collection.
